@@ -6,6 +6,7 @@
 **Tech stack:** Next.js 15 (App Router) · TypeScript · Tailwind CSS v4 · Supabase (PostgreSQL + Auth + Storage) · `qrcode.react`
 
 **ความสามารถ**
+
 - รูปโปรไฟล์: ใส่ลิงก์นอก หรืออัปโหลดไฟล์เข้า Supabase Storage (bucket `elderly-photos`)
 - ผู้ดูแลสร้าง **หัวข้อข้อมูลเพิ่มเติมเอง** ได้ พร้อมเลือกหมวดหมู่ → หน้า public จัดกลุ่มตามหมวดหมู่ให้
 - ผู้ดูแลเลือก **ซ่อนข้อมูลบางอย่างจากบุคคลภายนอก** ได้ (ข้อมูลที่ซ่อนไม่ถูกส่งออกจากฐานข้อมูลเลย ไม่ใช่แค่ซ่อนใน UI)
@@ -14,13 +15,13 @@
 
 ## หน้าเว็บ
 
-| เส้นทาง | รายละเอียด | สิทธิ์ |
-| --- | --- | --- |
-| `/` | หน้าแรก | ทุกคน |
-| `/login` | เข้าสู่ระบบผู้ดูแล (Supabase Auth) | ทุกคน |
-| `/admin` | ตารางรายชื่อผู้สูงอายุ + เพิ่ม + QR + ดู/แก้ไข | ต้องล็อกอิน |
-| `/admin/new` · `/admin/[id]/edit` | ฟอร์มเพิ่ม / แก้ไข / ลบ | ต้องล็อกอิน |
-| `/elderly/[id]` | **หน้าข้อมูลสาธารณะ — ปลายทางของ QR Code** | ทุกคน (อ่านอย่างเดียว) |
+| เส้นทาง                           | รายละเอียด                                     | สิทธิ์                 |
+| --------------------------------- | ---------------------------------------------- | ---------------------- |
+| `/`                               | หน้าแรก                                        | ทุกคน                  |
+| `/login`                          | เข้าสู่ระบบผู้ดูแล (Supabase Auth)             | ทุกคน                  |
+| `/admin`                          | ตารางรายชื่อผู้สูงอายุ + เพิ่ม + QR + ดู/แก้ไข | ต้องล็อกอิน            |
+| `/admin/new` · `/admin/[id]/edit` | ฟอร์มเพิ่ม / แก้ไข / ลบ                        | ต้องล็อกอิน            |
+| `/elderly/[id]`                   | **หน้าข้อมูลสาธารณะ — ปลายทางของ QR Code**     | ทุกคน (อ่านอย่างเดียว) |
 
 หน้า `/admin` ถูกป้องกันด้วย [`src/middleware.ts`](src/middleware.ts) — ถ้ายังไม่ล็อกอินจะถูกส่งไป `/login`
 การเขียนข้อมูลทั้งหมดผ่าน Server Actions ([`src/lib/actions.ts`](src/lib/actions.ts)) ที่ตรวจ session ก่อนทุกครั้ง และมี RLS ที่ฐานข้อมูลอีกชั้น
@@ -44,11 +45,13 @@ NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_xxxxxxxx   # publishable หรื�
 ```
 
 **3. Database + Storage** — ที่ Supabase → SQL Editor รัน [`supabase/schema.sql`](supabase/schema.sql) (ทีเดียวจบ):
+
 - ⚠️ **DROP ตาราง `elderly` เดิมทิ้ง** แล้วสร้างใหม่ (UUID · `custom_fields` · `hidden_fields` · RLS · RPC)
 - สร้าง bucket `elderly-photos` (public read / authenticated upload) + policies ให้อัตโนมัติ
 - จากนั้นรัน [`supabase/seed.sql`](supabase/seed.sql) เพื่อใส่ข้อมูลตัวอย่าง 10 คน
 
 **4. Auth (ผู้ดูแล)** — ที่ Supabase → Authentication:
+
 - Providers → เปิด **Email**
 - Sign In / Providers → ปิด **Allow new users to sign up** (กันคนนอกสมัคร)
 - Users → **Add user** → สร้างบัญชีผู้ดูแลด้วยมือ
@@ -69,11 +72,11 @@ npm run dev
 2. Vercel → **New Project** → เลือก repo (ตรวจเป็น Next.js อัตโนมัติ)
 3. **Environment Variables** — ใส่ 3 ตัว:
 
-   | ตัวแปร | ค่า |
-   | --- | --- |
-   | `NEXT_PUBLIC_SITE_URL` | โดเมนจริง เช่น `https://your-app.vercel.app` |
-   | `NEXT_PUBLIC_SUPABASE_URL` | `https://xxxxxxxx.supabase.co` |
-   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | publishable / anon key |
+   | ตัวแปร                          | ค่า                                          |
+   | ------------------------------- | -------------------------------------------- |
+   | `NEXT_PUBLIC_SITE_URL`          | โดเมนจริง เช่น `https://your-app.vercel.app` |
+   | `NEXT_PUBLIC_SUPABASE_URL`      | `https://xxxxxxxx.supabase.co`               |
+   | `NEXT_PUBLIC_SUPABASE_ANON_KEY` | publishable / anon key                       |
 
 4. Deploy → QR ของแต่ละคนจะชี้ไป `https://your-app.vercel.app/elderly/<id>`
 5. (ถ้าใช้ redirect ของ Supabase Auth ในอนาคต) เพิ่มโดเมน Vercel ใน Supabase → Authentication → URL Configuration
@@ -110,14 +113,10 @@ supabase/
 
 ### สิทธิ์การเข้าถึง (Access model)
 
-| | บุคคลภายนอก (anon) | ผู้ดูแล (ล็อกอิน) |
-| --- | --- | --- |
-| เปิดหน้าข้อมูล **รายคน** (จาก QR) | ✅ ผ่าน RPC `get_elderly_public(uuid)` — ต้องรู้ UUID เป๊ะ | ✅ |
-| ดูรายชื่อทั้งหมด / ค้นตาราง | ❌ (RLS ปฏิเสธ + ตัด grant) | ✅ `/admin` |
-| เพิ่ม / แก้ไข / ลบ | ❌ (RLS + Server Action ตรวจ session) | ✅ |
-| เห็นฟิลด์ที่ผู้ดูแลตั้งเป็น "ซ่อน" | ❌ RPC ตัดออกก่อนส่ง (`allergies` / ชื่อ / อายุ แสดงเสมอ) | ✅ |
-| อัปโหลดรูปเข้า Storage | ❌ | ✅ (bucket policy: authenticated) |
-
-- `id` เป็น UUID สุ่ม → เดา/ไล่ดูทั้งหมดไม่ได้
-- หน้า `/admin/*` ถูกกันด้วย [`middleware.ts`](src/middleware.ts) — ไม่ล็อกอิน = เด้งไป `/login`
-- บนหน้า `/elderly/[id]` ถ้าล็อกอินอยู่จะเห็นแถบเครื่องมือ (ไปหน้ารายชื่อ / แก้ไข) — บุคคลภายนอกไม่เห็น
+|                                    | บุคคลภายนอก (anon)                                         | ผู้ดูแล (ล็อกอิน)                 |
+| ---------------------------------- | ---------------------------------------------------------- | --------------------------------- |
+| เปิดหน้าข้อมูล **รายคน** (จาก QR)  | ✅ ผ่าน RPC `get_elderly_public(uuid)` — ต้องรู้ UUID เป๊ะ | ✅                                |
+| ดูรายชื่อทั้งหมด / ค้นตาราง        | ❌ (RLS ปฏิเสธ + ตัด grant)                                | ✅ `/admin`                       |
+| เพิ่ม / แก้ไข / ลบ                 | ❌ (RLS + Server Action ตรวจ session)                      | ✅                                |
+| เห็นฟิลด์ที่ผู้ดูแลตั้งเป็น "ซ่อน" | ❌ RPC ตัดออกก่อนส่ง (`allergies` / ชื่อ / อายุ แสดงเสมอ)  | ✅                                |
+| อัปโหลดรูปเข้า Storage             | ❌                                                         | ✅ (bucket policy: authenticated) |
