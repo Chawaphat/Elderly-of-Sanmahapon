@@ -5,10 +5,44 @@ export type BloodType = "A" | "B" | "AB" | "O" | "ไม่ทราบ";
 export const GENDERS: Gender[] = ["ชาย", "หญิง", "อื่น ๆ"];
 export const BLOOD_TYPES: BloodType[] = ["A", "B", "AB", "O", "ไม่ทราบ"];
 
-export interface Elderly {
-  /** UUID สุ่ม — ใช้ใน URL และ QR Code (เดายาก) */
+/** ฟิลด์ข้อมูลมาตรฐานที่ผู้ดูแลเลือก "ซ่อนจากบุคคลภายนอก" ได้ */
+export const HIDEABLE_FIELDS = [
+  { key: "phone", label: "เบอร์โทรศัพท์" },
+  { key: "emergency_contact", label: "ผู้ติดต่อฉุกเฉิน" },
+  { key: "address", label: "ที่อยู่" },
+  { key: "health_conditions", label: "โรคประจำตัว" },
+  { key: "medications", label: "ยาที่ใช้ประจำ" },
+  { key: "notes", label: "หมายเหตุ / ข้อควรระวัง" },
+] as const;
+
+export type HideableKey = (typeof HIDEABLE_FIELDS)[number]["key"];
+
+/**
+ * หมวดหมู่มาตรฐาน (เรียงตามลำดับที่แสดงในหน้า public)
+ * "การติดต่อ" กับ "ข้อมูลสุขภาพ" ตรงกับ section ที่มีอยู่แล้ว —
+ * ฟิลด์กำหนดเองที่ใช้หมวดนี้จะถูกรวมเข้า section เดียวกัน ไม่สร้างใหม่
+ */
+export const FIELD_CATEGORIES = [
+  "ข้อมูลทั่วไป",
+  "การติดต่อ",
+  "ข้อมูลสุขภาพ",
+  "อื่น ๆ",
+];
+
+/** ฟิลด์ข้อมูลที่ผู้ดูแลสร้างเองต่อผู้สูงอายุ 1 คน */
+export interface CustomField {
   id: string;
-  /** รหัสสั้นสำหรับแสดงผล เช่น "001" (ไม่ใช้ใน URL) */
+  label: string;
+  category: string;
+  value: string;
+  /** true = ไม่โชว์ให้บุคคลภายนอกเห็น */
+  hidden: boolean;
+}
+
+export interface Elderly {
+  /** UUID สุ่ม — ใช้ใน URL และ QR Code */
+  id: string;
+  /** รหัสสั้นสำหรับแสดงผล เช่น "001" */
   code: string;
   fullName: string;
   age: number;
@@ -19,13 +53,13 @@ export interface Elderly {
   emergencyContactPhone: string;
   address: string;
   bloodType: BloodType;
-  /** โรคประจำตัว / ข้อมูลสุขภาพโดยรวม */
   healthConditions: string;
-  /** ยา/อาหารที่แพ้ — ถ้าไม่แพ้ให้ใส่ "ไม่มี" */
   allergies: string;
-  /** ยาที่ใช้ประจำ */
   medications: string;
   notes: string;
+  customFields: CustomField[];
+  /** รายชื่อฟิลด์มาตรฐานที่ซ่อนจากบุคคลภายนอก */
+  hiddenFields: HideableKey[];
   updatedAt: string;
 }
 
@@ -46,6 +80,8 @@ export const EMPTY_ELDERLY_INPUT: ElderlyInput = {
   allergies: "ไม่มี",
   medications: "",
   notes: "",
+  customFields: [],
+  hiddenFields: [],
 };
 
 export function toInput(e: Elderly): ElderlyInput {
@@ -61,14 +97,16 @@ export interface ElderlyRow {
   age: number;
   gender: string;
   photo_url: string | null;
-  phone: string;
+  phone: string | null;
   emergency_contact_name: string | null;
   emergency_contact_phone: string | null;
-  address: string;
+  address: string | null;
   blood_type: string;
-  health_conditions: string;
+  health_conditions: string | null;
   allergies: string;
   medications: string | null;
   notes: string | null;
+  custom_fields: unknown;
+  hidden_fields: string[] | null;
   updated_at: string;
 }

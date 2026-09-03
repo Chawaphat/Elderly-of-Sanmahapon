@@ -2,11 +2,12 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import type { ElderlyInput, Gender, BloodType } from "@/lib/types";
-import { GENDERS, BLOOD_TYPES } from "@/lib/types";
+import type { ElderlyInput, Gender, BloodType, HideableKey } from "@/lib/types";
+import { GENDERS, BLOOD_TYPES, HIDEABLE_FIELDS } from "@/lib/types";
 import { saveElderlyAction, deleteElderlyAction } from "@/lib/actions";
 import { Button, ButtonLink, Field, TextInput, TextArea, Select } from "./ui";
-import Avatar from "./Avatar";
+import PhotoField from "./PhotoField";
+import CustomFieldsEditor from "./CustomFieldsEditor";
 
 interface ElderlyFormProps {
   mode: "create" | "edit";
@@ -14,10 +15,19 @@ interface ElderlyFormProps {
   initial: ElderlyInput;
 }
 
-function Card({ title, children }: { title: string; children: React.ReactNode }) {
+function Card({
+  title,
+  hint,
+  children,
+}: {
+  title: string;
+  hint?: string;
+  children: React.ReactNode;
+}) {
   return (
     <section className="rounded-2xl bg-surface p-5 shadow-card ring-1 ring-line sm:p-6">
       <h2 className="text-lg font-semibold">{title}</h2>
+      {hint && <p className="mt-1 text-sm text-ink-faint">{hint}</p>}
       <div className="mt-4">{children}</div>
     </section>
   );
@@ -32,6 +42,15 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
 
   function set<K extends keyof ElderlyInput>(key: K, value: ElderlyInput[K]) {
     setForm((f) => ({ ...f, [key]: value }));
+  }
+
+  function toggleHidden(key: HideableKey, on: boolean) {
+    setForm((f) => ({
+      ...f,
+      hiddenFields: on
+        ? [...new Set([...f.hiddenFields, key])]
+        : f.hiddenFields.filter((k) => k !== key),
+    }));
   }
 
   function handleSubmit(e: React.FormEvent) {
@@ -66,21 +85,11 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
       <Card title="ข้อมูลทั่วไป">
-        <div className="flex items-center gap-4">
-          <Avatar name={form.fullName || "?"} src={form.photoUrl} size={64} />
-          <div className="flex-1">
-            <Field label="ลิงก์รูปภาพ (URL)" htmlFor="photoUrl">
-              <TextInput
-                id="photoUrl"
-                type="url"
-                inputMode="url"
-                placeholder="https://…"
-                value={form.photoUrl}
-                onChange={(e) => set("photoUrl", e.target.value)}
-              />
-            </Field>
-          </div>
-        </div>
+        <PhotoField
+          name={form.fullName}
+          value={form.photoUrl}
+          onChange={(url) => set("photoUrl", url)}
+        />
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
@@ -186,7 +195,7 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
           <Field
             label="ประวัติการแพ้ยา / อาหาร"
             htmlFor="allergies"
-            hint='ถ้าไม่แพ้ ให้พิมพ์ว่า "ไม่มี"'
+            hint='ถ้าไม่แพ้ ให้พิมพ์ว่า "ไม่มี" — ข้อมูลนี้แสดงต่อทุกคนเสมอ (เพื่อความปลอดภัย)'
           >
             <TextArea
               id="allergies"
@@ -221,6 +230,38 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
               onChange={(e) => set("notes", e.target.value)}
             />
           </Field>
+        </div>
+      </Card>
+
+      <Card
+        title="ข้อมูลเพิ่มเติม (กำหนดหัวข้อเอง)"
+        hint="เลือกหมวดหมู่เดิมหรือสร้างใหม่ก็ได้ — ถ้าใช้หมวด ‘การติดต่อ’ หรือ ‘ข้อมูลสุขภาพ’ จะไปรวมกับ section เดิมในหน้าแสดงผล"
+      >
+        <CustomFieldsEditor
+          fields={form.customFields}
+          onChange={(customFields) => set("customFields", customFields)}
+        />
+      </Card>
+
+      <Card
+        title="การแสดงผลต่อบุคคลภายนอก"
+        hint="ติ๊กเพื่อ ‘ซ่อน’ ข้อมูลนั้นจากคนที่สแกน QR (ผู้ดูแลยังเห็นครบ)"
+      >
+        <div className="grid gap-2 sm:grid-cols-2">
+          {HIDEABLE_FIELDS.map((f) => (
+            <label
+              key={f.key}
+              className="flex items-center gap-2.5 rounded-lg px-2 py-1.5"
+            >
+              <input
+                type="checkbox"
+                className="h-4 w-4"
+                checked={form.hiddenFields.includes(f.key)}
+                onChange={(e) => toggleHidden(f.key, e.target.checked)}
+              />
+              ซ่อน{f.label}
+            </label>
+          ))}
         </div>
       </Card>
 

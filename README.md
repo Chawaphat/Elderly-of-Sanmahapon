@@ -3,7 +3,12 @@
 เว็บแอปเก็บข้อมูลผู้สูงอายุรายบุคคล พร้อม **QR Code ประจำตัว** — สแกนแล้วเปิดหน้าข้อมูลของคนนั้นได้ทันที
 ดีไซน์มินิมอล ตัวอักษรใหญ่ อ่านง่าย
 
-**Tech stack:** Next.js 15 (App Router) · TypeScript · Tailwind CSS v4 · Supabase (PostgreSQL + Auth) · `qrcode.react`
+**Tech stack:** Next.js 15 (App Router) · TypeScript · Tailwind CSS v4 · Supabase (PostgreSQL + Auth + Storage) · `qrcode.react`
+
+**ความสามารถ**
+- รูปโปรไฟล์: ใส่ลิงก์นอก หรืออัปโหลดไฟล์เข้า Supabase Storage (bucket `elderly-photos`)
+- ผู้ดูแลสร้าง **หัวข้อข้อมูลเพิ่มเติมเอง** ได้ พร้อมเลือกหมวดหมู่ → หน้า public จัดกลุ่มตามหมวดหมู่ให้
+- ผู้ดูแลเลือก **ซ่อนข้อมูลบางอย่างจากบุคคลภายนอก** ได้ (ข้อมูลที่ซ่อนไม่ถูกส่งออกจากฐานข้อมูลเลย ไม่ใช่แค่ซ่อนใน UI)
 
 ---
 
@@ -38,9 +43,10 @@ NEXT_PUBLIC_SUPABASE_URL=https://xxxxxxxx.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=sb_publishable_xxxxxxxx   # publishable หรือ anon key ก็ได้
 ```
 
-**3. Database** — ที่ Supabase → SQL Editor:
-- รัน [`supabase/schema.sql`](supabase/schema.sql) — ⚠️ ไฟล์นี้ **DROP ตาราง `elderly` เดิมทิ้ง** แล้วสร้างใหม่ (UUID + RLS + RPC)
-- รัน [`supabase/seed.sql`](supabase/seed.sql) เพื่อใส่ข้อมูลตัวอย่าง 10 คน
+**3. Database + Storage** — ที่ Supabase → SQL Editor รัน [`supabase/schema.sql`](supabase/schema.sql) (ทีเดียวจบ):
+- ⚠️ **DROP ตาราง `elderly` เดิมทิ้ง** แล้วสร้างใหม่ (UUID · `custom_fields` · `hidden_fields` · RLS · RPC)
+- สร้าง bucket `elderly-photos` (public read / authenticated upload) + policies ให้อัตโนมัติ
+- จากนั้นรัน [`supabase/seed.sql`](supabase/seed.sql) เพื่อใส่ข้อมูลตัวอย่าง 10 คน
 
 **4. Auth (ผู้ดูแล)** — ที่ Supabase → Authentication:
 - Providers → เปิด **Email**
@@ -98,7 +104,9 @@ supabase/
 
 ### Data model (`public.elderly`)
 
-`id` (UUID, ใช้ใน URL/QR) · `code` ("001" สำหรับแสดงผล) · `full_name` · `age` · `gender` · `photo_url` · `phone` · `emergency_contact_name` · `emergency_contact_phone` · `address` · `blood_type` · `health_conditions` · `allergies` · `medications` · `notes` · `created_at` · `updated_at`
+`id` (UUID, ใช้ใน URL/QR) · `code` ("001" สำหรับแสดงผล) · `full_name` · `age` · `gender` · `photo_url` (รูปโปรไฟล์ — ลิงก์ หรือ URL จาก Storage) · `phone` · `emergency_contact_name` · `emergency_contact_phone` · `address` · `blood_type` · `health_conditions` · `allergies` · `medications` · `notes` · `custom_fields` (jsonb: `[{id,label,category,value,hidden}]`) · `hidden_fields` (text[]: ฟิลด์มาตรฐานที่ซ่อนจาก public) · `created_at` · `updated_at`
+
+> รูปโปรไฟล์ใช้ column เดียว (`photo_url`) — ทั้งลิงก์ภายนอกและไฟล์ที่อัปโหลด เก็บเป็น URL ที่ column นี้
 
 ### สิทธิ์การเข้าถึง (Access model)
 
@@ -107,6 +115,8 @@ supabase/
 | เปิดหน้าข้อมูล **รายคน** (จาก QR) | ✅ ผ่าน RPC `get_elderly_public(uuid)` — ต้องรู้ UUID เป๊ะ | ✅ |
 | ดูรายชื่อทั้งหมด / ค้นตาราง | ❌ (RLS ปฏิเสธ + ตัด grant) | ✅ `/admin` |
 | เพิ่ม / แก้ไข / ลบ | ❌ (RLS + Server Action ตรวจ session) | ✅ |
+| เห็นฟิลด์ที่ผู้ดูแลตั้งเป็น "ซ่อน" | ❌ RPC ตัดออกก่อนส่ง (`allergies` / ชื่อ / อายุ แสดงเสมอ) | ✅ |
+| อัปโหลดรูปเข้า Storage | ❌ | ✅ (bucket policy: authenticated) |
 
 - `id` เป็น UUID สุ่ม → เดา/ไล่ดูทั้งหมดไม่ได้
 - หน้า `/admin/*` ถูกกันด้วย [`middleware.ts`](src/middleware.ts) — ไม่ล็อกอิน = เด้งไป `/login`
