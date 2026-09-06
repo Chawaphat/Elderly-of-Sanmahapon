@@ -20,6 +20,7 @@ function initials(name: string) {
 export default function Avatar({ name, src, size = 56, className = "" }: AvatarProps) {
   const [failed, setFailed] = useState(false);
   const showImg = src && !failed;
+  
 
   return (
     <span

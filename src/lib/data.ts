@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { randomUUID } from "node:crypto";
 import { createClient } from "@/lib/supabase/server";
+import type { AddressParts } from "./address";
 import type {
   BloodType,
   CustomField,
@@ -30,6 +31,43 @@ function toBloodType(v: string): BloodType {
   return (BLOOD_TYPES as string[]).includes(v) ? (v as BloodType) : "ไม่ทราบ";
 }
 
+function strArray(v: string[] | null): string[] {
+  return Array.isArray(v) ? v.filter((s) => typeof s === "string" && s.trim() !== "") : [];
+}
+
+function cleanStrArray(v: string[]): string[] {
+  return [...new Set(v.map((s) => s.trim()).filter(Boolean))];
+}
+
+function addressFromRow(
+  houseNo: string | null,
+  moo: string | null,
+  subdistrict: string | null,
+  district: string | null,
+  province: string | null,
+  postalCode: string | null
+): AddressParts {
+  return {
+    houseNo: houseNo ?? "",
+    moo: moo ?? "",
+    subdistrict: subdistrict ?? "",
+    district: district ?? "",
+    province: province ?? "",
+    postalCode: postalCode ?? "",
+  };
+}
+
+function addressToRow(a: AddressParts) {
+  return {
+    house_no: a.houseNo.trim() || null,
+    moo: a.moo.trim() || null,
+    subdistrict: a.subdistrict.trim() || null,
+    district: a.district.trim() || null,
+    province: a.province.trim() || null,
+    postal_code: a.postalCode.trim() || null,
+  };
+}
+
 function normalizeCustomFields(raw: unknown): CustomField[] {
   if (!Array.isArray(raw)) return [];
   return raw
@@ -52,22 +90,82 @@ function fromRow(row: ElderlyRow): Elderly {
         (HIDEABLE_KEYS as string[]).includes(k)
       ) as HideableKey[])
     : [];
+
   return {
     id: row.id,
     code: row.code,
+
+    titlePrefix: row.title_prefix ?? "",
     fullName: row.full_name,
     age: row.age,
+    birthDate: row.birth_date ?? "",
     gender: toGender(row.gender),
+    maritalStatus: row.marital_status ?? "",
+
+    registeredAddress: addressFromRow(
+      row.registered_house_no,
+      row.registered_moo,
+      row.registered_subdistrict,
+      row.registered_district,
+      row.registered_province,
+      row.registered_postal_code
+    ),
+    currentAddressSameAsRegistered: row.current_address_same_as_registered ?? false,
+    currentAddress: addressFromRow(
+      row.current_house_no,
+      row.current_moo,
+      row.current_subdistrict,
+      row.current_district,
+      row.current_province,
+      row.current_postal_code
+    ),
+
     photoUrl: row.photo_url ?? "",
     phone: row.phone ?? "",
+
     emergencyContactName: row.emergency_contact_name ?? "",
+    emergencyContactRelation: row.emergency_contact_relation ?? "",
     emergencyContactPhone: row.emergency_contact_phone ?? "",
-    address: row.address ?? "",
+
+    caregiverSameAsEmergencyContact: row.caregiver_same_as_emergency_contact ?? false,
+    caregiverName: row.caregiver_name ?? "",
+    caregiverRelation: row.caregiver_relation ?? "",
+    caregiverPhone: row.caregiver_phone ?? "",
+
+    disabilityStatus: row.disability_status ?? "ไม่มี",
+    disabilityType: row.disability_type ?? "",
+    hasDisabilityCard: row.has_disability_card ?? "ไม่มี",
+    disabilityCardType: row.disability_card_type ?? "",
+
     bloodType: toBloodType(row.blood_type),
-    healthConditions: row.health_conditions ?? "",
+    chronicDiseases: strArray(row.chronic_diseases),
     allergies: row.allergies,
+    visionStatus: row.vision_status ?? "",
+    hearingStatus: row.hearing_status ?? "",
+    mobilityStatus: row.mobility_status ?? "",
+    healthGroup: row.health_group ?? "",
+    healthcareRights: row.healthcare_rights ?? "",
+    primaryHospital: row.primary_hospital ?? "",
+    healthConditions: row.health_conditions ?? "",
     medications: row.medications ?? "",
     notes: row.notes ?? "",
+
+    occupation: row.occupation ?? "",
+    incomeSource: strArray(row.income_source),
+    careerSupportNeed: row.career_support_need ?? "",
+
+    socialParticipation: row.social_participation ?? "",
+    activities: strArray(row.activities),
+    groupMemberships: strArray(row.group_memberships),
+    skills: strArray(row.skills),
+
+    livingWith: row.living_with ?? "",
+    housingType: row.housing_type ?? "",
+    houseCondition: row.house_condition ?? "",
+    houseRiskDetail: row.house_risk_detail ?? "",
+    safetyFeatures: strArray(row.safety_features),
+    accidentHistory: row.accident_history ?? "",
+
     customFields: normalizeCustomFields(row.custom_fields),
     hiddenFields: hidden,
     updatedAt: row.updated_at,
@@ -89,20 +187,91 @@ function toRow(input: ElderlyInput) {
     (HIDEABLE_KEYS as string[]).includes(k)
   );
 
+  const registered = addressToRow(input.registeredAddress);
+  const current = addressToRow(
+    input.currentAddressSameAsRegistered ? input.registeredAddress : input.currentAddress
+  );
+  const caregiver = input.caregiverSameAsEmergencyContact
+    ? {
+        name: input.emergencyContactName.trim() || null,
+        relation: input.emergencyContactRelation.trim() || null,
+        phone: input.emergencyContactPhone.trim() || null,
+      }
+    : {
+        name: input.caregiverName.trim() || null,
+        relation: input.caregiverRelation.trim() || null,
+        phone: input.caregiverPhone.trim() || null,
+      };
+
   return {
+    title_prefix: input.titlePrefix.trim() || null,
     full_name: input.fullName.trim(),
     age: Number(input.age) || 0,
+    birth_date: input.birthDate || null,
     gender: input.gender,
+    marital_status: input.maritalStatus.trim() || null,
+
+    registered_house_no: registered.house_no,
+    registered_moo: registered.moo,
+    registered_subdistrict: registered.subdistrict,
+    registered_district: registered.district,
+    registered_province: registered.province,
+    registered_postal_code: registered.postal_code,
+
+    current_address_same_as_registered: input.currentAddressSameAsRegistered,
+    current_house_no: current.house_no,
+    current_moo: current.moo,
+    current_subdistrict: current.subdistrict,
+    current_district: current.district,
+    current_province: current.province,
+    current_postal_code: current.postal_code,
+
     photo_url: input.photoUrl.trim() || null,
     phone: input.phone.trim(),
+
     emergency_contact_name: input.emergencyContactName.trim() || null,
+    emergency_contact_relation: input.emergencyContactRelation.trim() || null,
     emergency_contact_phone: input.emergencyContactPhone.trim() || null,
-    address: input.address.trim(),
+
+    caregiver_same_as_emergency_contact: input.caregiverSameAsEmergencyContact,
+    caregiver_name: caregiver.name,
+    caregiver_relation: caregiver.relation,
+    caregiver_phone: caregiver.phone,
+
+    disability_status: input.disabilityStatus.trim() || "ไม่มี",
+    disability_type: input.disabilityType.trim() || null,
+    has_disability_card: input.hasDisabilityCard.trim() || "ไม่มี",
+    disability_card_type: input.disabilityCardType.trim() || null,
+
     blood_type: input.bloodType,
-    health_conditions: input.healthConditions.trim(),
+    chronic_diseases: cleanStrArray(input.chronicDiseases),
     allergies: input.allergies.trim() || "ไม่มี",
+    vision_status: input.visionStatus.trim() || null,
+    hearing_status: input.hearingStatus.trim() || null,
+    mobility_status: input.mobilityStatus.trim() || null,
+    health_group: input.healthGroup.trim() || null,
+    healthcare_rights: input.healthcareRights.trim() || null,
+    primary_hospital: input.primaryHospital.trim() || null,
+    health_conditions: input.healthConditions.trim(),
     medications: input.medications.trim() || null,
     notes: input.notes.trim() || null,
+
+    occupation: input.occupation.trim() || null,
+    income_source: cleanStrArray(input.incomeSource),
+    career_support_need: input.careerSupportNeed.trim() || null,
+
+    social_participation: input.socialParticipation.trim() || null,
+    activities: cleanStrArray(input.activities),
+    group_memberships: cleanStrArray(input.groupMemberships),
+    skills: cleanStrArray(input.skills),
+
+    living_with: input.livingWith.trim() || null,
+    housing_type: input.housingType.trim() || null,
+    house_condition: input.houseCondition.trim() || null,
+    house_risk_detail: input.houseRiskDetail.trim() || null,
+    safety_features: cleanStrArray(input.safetyFeatures),
+    accident_history: input.accidentHistory.trim() || null,
+
     custom_fields: customFields,
     hidden_fields: hiddenFields,
   };

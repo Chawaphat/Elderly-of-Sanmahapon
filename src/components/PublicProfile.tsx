@@ -1,4 +1,5 @@
 import type { CustomField, Elderly } from "@/lib/types";
+import { formatAddress, isAddressEmpty } from "@/lib/address";
 import Avatar from "./Avatar";
 
 function hasAllergy(text: string) {
@@ -18,15 +19,20 @@ function Row({ label, children }: { label: string; children: React.ReactNode }) 
 }
 
 function Section({
+  number,
   title,
   children,
 }: {
+  number?: number;
   title: string;
   children: React.ReactNode;
 }) {
   return (
     <section className="rounded-2xl bg-surface p-6 shadow-card ring-1 ring-line">
-      <h2 className="text-base font-semibold text-ink-soft">{title}</h2>
+      <h2 className="text-base font-semibold text-ink-soft">
+        {number != null && <span className="text-brand">ส่วนที่ {number} · </span>}
+        {title}
+      </h2>
       <dl className="mt-3">{children}</dl>
     </section>
   );
@@ -44,10 +50,12 @@ function groupByCategory(fields: CustomField[]) {
 }
 
 const BUILTIN_SECTIONS = ["การติดต่อ", "ข้อมูลสุขภาพ"];
+const list = (arr: string[]) => arr.filter(Boolean).join(" · ");
 
 export default function PublicProfile({ person }: { person: Elderly }) {
   const allergyAlert = hasAllergy(person.allergies);
   const grouped = groupByCategory(person.customFields);
+  const displayName = [person.titlePrefix, person.fullName].filter(Boolean).join("");
 
   const customRows = (cat: string) =>
     (grouped.get(cat) ?? []).map((f) => (
@@ -56,22 +64,63 @@ export default function PublicProfile({ person }: { person: Elderly }) {
       </Row>
     ));
 
+  const registeredAddressText = !isAddressEmpty(person.registeredAddress)
+    ? formatAddress(person.registeredAddress)
+    : "";
+  const currentAddressText = !isAddressEmpty(person.currentAddress)
+    ? formatAddress(person.currentAddress)
+    : "";
+
+  const hasSection1Extra =
+    person.birthDate || person.maritalStatus || registeredAddressText;
+
   const hasContact =
+    hasSection1Extra ||
     person.phone ||
+    currentAddressText ||
     person.emergencyContactName ||
     person.emergencyContactPhone ||
-    person.address ||
-    (grouped.get("การติดต่อ")?.length ?? 0) > 0;
+    person.caregiverName ||
+    person.caregiverPhone ||
+    person.disabilityStatus === "มี" ||
+    person.hasDisabilityCard === "มี" ||
+    (grouped.get("การติดต่อ")?.length ?? 0) > 0 ||
+    (grouped.get("ข้อมูลทั่วไป")?.length ?? 0) > 0;
+
+  const hasHealthStatus =
+    person.chronicDiseases.length > 0 ||
+    person.visionStatus ||
+    person.hearingStatus ||
+    person.mobilityStatus ||
+    person.healthGroup ||
+    person.healthcareRights ||
+    person.primaryHospital;
 
   const hasHealth =
+    hasHealthStatus ||
     person.healthConditions ||
     person.medications ||
     person.notes ||
     (grouped.get("ข้อมูลสุขภาพ")?.length ?? 0) > 0;
 
-  // หมวดหมู่อื่น ๆ ที่ไม่ตรงกับ section มาตรฐาน
+  const hasEconomic =
+    person.occupation || person.incomeSource.length > 0 || person.careerSupportNeed;
+
+  const hasSocial =
+    person.socialParticipation ||
+    person.activities.length > 0 ||
+    person.groupMemberships.length > 0 ||
+    person.skills.length > 0;
+
+  const hasHousing =
+    person.livingWith ||
+    person.housingType ||
+    person.houseCondition ||
+    person.safetyFeatures.length > 0 ||
+    person.accidentHistory;
+
   const extraCategories = [...grouped.keys()].filter(
-    (c) => !BUILTIN_SECTIONS.includes(c)
+    (c) => !BUILTIN_SECTIONS.includes(c) && c !== "ข้อมูลทั่วไป"
   );
 
   return (
@@ -80,7 +129,7 @@ export default function PublicProfile({ person }: { person: Elderly }) {
       <div className="flex items-center gap-4">
         <Avatar name={person.fullName} src={person.photoUrl} size={88} />
         <div className="min-w-0">
-          <h1 className="text-2xl font-bold sm:text-3xl">{person.fullName}</h1>
+          <h1 className="text-2xl font-bold sm:text-3xl">{displayName}</h1>
           <p className="mt-1 text-ink-soft">
             {person.age} ปี · {person.gender} · กรุ๊ปเลือด {person.bloodType}
           </p>
@@ -117,13 +166,12 @@ export default function PublicProfile({ person }: { person: Elderly }) {
       </div>
 
       <div className="mt-6 space-y-5">
-        {/* ข้อมูลทั่วไป (เฉพาะที่ผู้ดูแลเพิ่มเอง) */}
-        {(grouped.get("ข้อมูลทั่วไป")?.length ?? 0) > 0 && (
-          <Section title="ข้อมูลทั่วไป">{customRows("ข้อมูลทั่วไป")}</Section>
-        )}
-
         {hasContact && (
-          <Section title="การติดต่อ">
+          <Section number={1} title="ข้อมูลทั่วไปและการติดต่อ">
+            {person.birthDate && <Row label="วันเกิด">{person.birthDate}</Row>}
+            {person.maritalStatus && (
+              <Row label="สถานภาพ">{person.maritalStatus}</Row>
+            )}
             {person.phone && (
               <Row label="เบอร์โทรศัพท์">
                 <a
@@ -134,12 +182,20 @@ export default function PublicProfile({ person }: { person: Elderly }) {
                 </a>
               </Row>
             )}
+            {registeredAddressText && (
+              <Row label="ที่อยู่ตามทะเบียนบ้าน">{registeredAddressText}</Row>
+            )}
+            {currentAddressText && (
+              <Row label="ที่อยู่ปัจจุบัน">{currentAddressText}</Row>
+            )}
             {(person.emergencyContactName || person.emergencyContactPhone) && (
               <Row label="ผู้ติดต่อฉุกเฉิน">
-                {person.emergencyContactName}
+                {[person.emergencyContactName, person.emergencyContactRelation]
+                  .filter(Boolean)
+                  .join(" · ")}
                 {person.emergencyContactPhone && (
                   <>
-                    {person.emergencyContactName ? " · " : ""}
+                    {" "}
                     <a
                       href={`tel:${person.emergencyContactPhone}`}
                       className="font-semibold text-brand underline decoration-brand/30 underline-offset-4"
@@ -150,15 +206,66 @@ export default function PublicProfile({ person }: { person: Elderly }) {
                 )}
               </Row>
             )}
-            {person.address && <Row label="ที่อยู่">{person.address}</Row>}
+            {(person.caregiverName || person.caregiverPhone) && (
+              <Row label="ผู้ดูแลหลักเมื่อเจ็บป่วย">
+                {[person.caregiverName, person.caregiverRelation]
+                  .filter(Boolean)
+                  .join(" · ")}
+                {person.caregiverPhone && (
+                  <>
+                    {" "}
+                    <a
+                      href={`tel:${person.caregiverPhone}`}
+                      className="font-semibold text-brand underline decoration-brand/30 underline-offset-4"
+                    >
+                      {person.caregiverPhone}
+                    </a>
+                  </>
+                )}
+              </Row>
+            )}
+            {person.disabilityStatus === "มี" && (
+              <Row label="ความพิการ">
+                {person.disabilityType || "มี (ไม่ระบุประเภท)"}
+              </Row>
+            )}
+            {person.hasDisabilityCard === "มี" && (
+              <Row label="บัตรคนพิการ">{person.disabilityCardType || "มี"}</Row>
+            )}
+            {customRows("ข้อมูลทั่วไป")}
             {customRows("การติดต่อ")}
           </Section>
         )}
 
         {hasHealth && (
-          <Section title="ข้อมูลสุขภาพ">
+          <Section number={2} title="ข้อมูลด้านสุขภาพ">
+            {person.chronicDiseases.length > 0 && (
+              <Row label="โรคประจำตัว">{list(person.chronicDiseases)}</Row>
+            )}
+            {person.visionStatus && (
+              <Row label="การมองเห็น">{person.visionStatus}</Row>
+            )}
+            {person.hearingStatus && (
+              <Row label="การได้ยิน">{person.hearingStatus}</Row>
+            )}
+            {person.mobilityStatus && (
+              <Row label="การเคลื่อนไหว">{person.mobilityStatus}</Row>
+            )}
+            {person.healthGroup && (
+              <Row label="กลุ่มสถานะสุขภาพ">{person.healthGroup}</Row>
+            )}
+            {person.healthcareRights && (
+              <Row label="สิทธิการรักษาพยาบาล">{person.healthcareRights}</Row>
+            )}
+            {person.primaryHospital && (
+              <Row label="โรงพยาบาล / หน่วยบริการประจำ">
+                {person.primaryHospital}
+              </Row>
+            )}
             {person.healthConditions && (
-              <Row label="โรคประจำตัว">{person.healthConditions}</Row>
+              <Row label="โรคประจำตัว (อธิบายเพิ่มเติม)">
+                {person.healthConditions}
+              </Row>
             )}
             {person.medications && (
               <Row label="ยาที่ใช้ประจำ">{person.medications}</Row>
@@ -170,14 +277,75 @@ export default function PublicProfile({ person }: { person: Elderly }) {
           </Section>
         )}
 
-        {/* หมวดหมู่อื่น ๆ ที่ผู้ดูแลสร้างเอง */}
-        {extraCategories
-          .filter((c) => c !== "ข้อมูลทั่วไป")
-          .map((category) => (
-            <Section key={category} title={category}>
-              {customRows(category)}
-            </Section>
-          ))}
+        {hasEconomic && (
+          <Section number={3} title="ข้อมูลด้านเศรษฐกิจและรายได้">
+            {person.occupation && (
+              <Row label="อาชีพปัจจุบัน">{person.occupation}</Row>
+            )}
+            {person.incomeSource.length > 0 && (
+              <Row label="แหล่งที่มาของรายได้หลัก">{list(person.incomeSource)}</Row>
+            )}
+            {person.careerSupportNeed && (
+              <Row label="ความต้องการส่งเสริมด้านอาชีพ">
+                {person.careerSupportNeed}
+              </Row>
+            )}
+          </Section>
+        )}
+
+        {hasSocial && (
+          <Section number={4} title="ข้อมูลด้านสังคมและการมีส่วนร่วม">
+            {person.socialParticipation && (
+              <Row label="การเข้าร่วมกิจกรรมทางสังคม">
+                {person.socialParticipation}
+              </Row>
+            )}
+            {person.activities.length > 0 && (
+              <Row label="กิจกรรมที่เข้าร่วม">{list(person.activities)}</Row>
+            )}
+            {person.groupMemberships.length > 0 && (
+              <Row label="เป็นสมาชิกกลุ่ม/องค์กร">
+                {list(person.groupMemberships)}
+              </Row>
+            )}
+            {person.skills.length > 0 && (
+              <Row label="ทักษะ / ความสามารถพิเศษ">{list(person.skills)}</Row>
+            )}
+          </Section>
+        )}
+
+        {hasHousing && (
+          <Section number={5} title="ที่อยู่อาศัยและความปลอดภัย">
+            {person.livingWith && (
+              <Row label="พักอาศัยอยู่กับ">{person.livingWith}</Row>
+            )}
+            {person.housingType && (
+              <Row label="ลักษณะที่อยู่อาศัย">{person.housingType}</Row>
+            )}
+            {person.houseCondition && (
+              <Row label="สภาพบ้าน">
+                {person.houseCondition}
+                {person.houseRiskDetail && ` — ${person.houseRiskDetail}`}
+              </Row>
+            )}
+            {person.safetyFeatures.length > 0 && (
+              <Row label="ความปลอดภัย / สิ่งอำนวยความสะดวก">
+                {list(person.safetyFeatures)}
+              </Row>
+            )}
+            {person.accidentHistory && (
+              <Row label="ประวัติการเกิดอุบัติเหตุในบ้าน">
+                {person.accidentHistory}
+              </Row>
+            )}
+          </Section>
+        )}
+
+        {extraCategories.map((category) => (
+          <Section key={category} title={category}>
+            {customRows(category)}
+          </Section>
+        ))}
       </div>
 
       <p className="mt-8 text-center text-sm text-ink-faint">
