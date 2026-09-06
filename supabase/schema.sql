@@ -102,13 +102,9 @@ create table public.elderly (
   -- ---------- อื่น ๆ --------------------------------------------------------
   -- ฟิลด์เพิ่มเติมที่ผู้ดูแลกำหนดเอง: [{id,label,category,value,hidden}]
   custom_fields             jsonb not null default '[]'::jsonb,
-  -- ข้อที่ "ซ่อนจากบุคคลภายนอก" ทีละข้อ — ดูค่าที่ใช้ได้ทั้งหมดใน HIDEABLE_FIELDS (src/lib/types.ts)
-  hidden_fields              text[] not null default array[
-                              'occupation', 'income_source', 'career_support_need',
-                              'social_participation', 'activities', 'group_memberships', 'skills',
-                              'living_with', 'housing_type', 'house_condition', 'safety_features',
-                              'accident_history'
-                            ]::text[],
+  -- ข้อที่ "ซ่อนจากบุคคลภายนอก" ทีละข้อ (ค่าเริ่มต้น = ไม่ซ่อนอะไร)
+  -- ดูค่าที่ใช้ได้ทั้งหมดใน HIDEABLE_FIELDS (src/lib/types.ts)
+  hidden_fields              text[] not null default '{}'::text[],
   created_at                timestamptz not null default now(),
   updated_at                timestamptz not null default now()
 );

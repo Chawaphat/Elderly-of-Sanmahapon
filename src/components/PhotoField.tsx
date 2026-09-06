@@ -1,9 +1,13 @@
 "use client";
 
 import { useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import Avatar from "./Avatar";
 import { TextInput } from "./ui";
 import { uploadProfilePhoto } from "@/lib/upload";
+
+// โหลด cropper เฉพาะตอนจะครอปจริง (react-easy-crop ~30KB)
+const CropModal = dynamic(() => import("./CropModal"), { ssr: false });
 
 interface PhotoFieldProps {
   name: string;
@@ -11,24 +15,43 @@ interface PhotoFieldProps {
   onChange: (url: string) => void;
 }
 
+const ALLOWED = ["image/jpeg", "image/png", "image/webp", "image/gif"];
+
 export default function PhotoField({ name, value, onChange }: PhotoFieldProps) {
   const [mode, setMode] = useState<"url" | "upload">("url");
-  const [uploading, setUploading] = useState(false);
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cropSrc, setCropSrc] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
 
-  async function handleFile(file: File | undefined) {
+  function pickFile(file: File | undefined) {
     if (!file) return;
     setError(null);
-    setUploading(true);
+    if (!ALLOWED.includes(file.type)) {
+      setError("รองรับเฉพาะไฟล์รูปภาพ (JPG, PNG, WebP, GIF)");
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      setError("ไฟล์ใหญ่เกิน 5 MB");
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = () => setCropSrc(String(reader.result));
+    reader.readAsDataURL(file);
+    if (fileRef.current) fileRef.current.value = "";
+  }
+
+  async function handleCropped(blob: Blob) {
+    setBusy(true);
+    setError(null);
     try {
-      const url = await uploadProfilePhoto(file);
+      const url = await uploadProfilePhoto(blob);
       onChange(url);
+      setCropSrc(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "อัปโหลดไม่สำเร็จ");
     } finally {
-      setUploading(false);
-      if (fileRef.current) fileRef.current.value = "";
+      setBusy(false);
     }
   }
 
@@ -61,25 +84,39 @@ export default function PhotoField({ name, value, onChange }: PhotoFieldProps) {
           </div>
 
           {mode === "url" ? (
-            <TextInput
-              type="url"
-              inputMode="url"
-              placeholder="https://…"
-              value={value}
-              onChange={(e) => onChange(e.target.value)}
-            />
+            <div className="space-y-2">
+              <TextInput
+                type="url"
+                inputMode="url"
+                placeholder="https://…"
+                value={value}
+                onChange={(e) => onChange(e.target.value)}
+              />
+              {value && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setError(null);
+                    setCropSrc(value);
+                  }}
+                  className="rounded-lg px-3 py-1.5 text-[0.9rem] font-medium text-brand ring-1 ring-brand/25 hover:bg-brand-soft"
+                >
+                  ครอปรูปจากลิงก์นี้
+                </button>
+              )}
+            </div>
           ) : (
             <div>
               <input
                 ref={fileRef}
                 type="file"
                 accept="image/jpeg,image/png,image/webp,image/gif"
-                onChange={(e) => handleFile(e.target.files?.[0])}
-                disabled={uploading}
+                onChange={(e) => pickFile(e.target.files?.[0])}
+                disabled={busy}
                 className="block w-full text-[0.95rem] text-ink-soft file:mr-3 file:rounded-lg file:border-0 file:bg-brand file:px-4 file:py-2 file:font-medium file:text-white hover:file:bg-brand-dark disabled:opacity-50"
               />
               <p className="mt-1 text-sm text-ink-faint">
-                {uploading ? "กำลังอัปโหลด…" : "JPG, PNG, WebP, GIF · ไม่เกิน 5 MB"}
+                {busy ? "กำลังอัปโหลด…" : "เลือกไฟล์แล้วจะให้ครอปก่อน · JPG, PNG, WebP, GIF · ไม่เกิน 5 MB"}
               </p>
             </div>
           )}
@@ -88,7 +125,7 @@ export default function PhotoField({ name, value, onChange }: PhotoFieldProps) {
             <button
               type="button"
               onClick={() => onChange("")}
-              className="mt-2 text-sm text-ink-faint underline hover:text-danger"
+              className="mt-2 block text-sm text-ink-faint underline hover:text-danger"
             >
               ลบรูป
             </button>
@@ -96,6 +133,14 @@ export default function PhotoField({ name, value, onChange }: PhotoFieldProps) {
           {error && <p className="mt-1 text-sm text-danger">{error}</p>}
         </div>
       </div>
+
+      {cropSrc && (
+        <CropModal
+          src={cropSrc}
+          onCancel={() => setCropSrc(null)}
+          onDone={handleCropped}
+        />
+      )}
     </div>
   );
 }

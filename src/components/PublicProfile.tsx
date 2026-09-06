@@ -50,7 +50,19 @@ function groupByCategory(fields: CustomField[]) {
 }
 
 const BUILTIN_SECTIONS = ["การติดต่อ", "ข้อมูลสุขภาพ"];
-const list = (arr: string[]) => arr.filter(Boolean).join(" · ");
+
+/** แสดงหลายค่าเป็นรายการ bullet — ถ้ามีค่าเดียวก็แสดงเป็นข้อความปกติ */
+function BulletList({ items }: { items: string[] }) {
+  const clean = items.filter((s) => s && s.trim());
+  if (clean.length <= 1) return <>{clean[0] ?? "—"}</>;
+  return (
+    <ul className="mt-0.5 list-disc space-y-1 pl-5">
+      {clean.map((it, i) => (
+        <li key={i}>{it}</li>
+      ))}
+    </ul>
+  );
+}
 
 export default function PublicProfile({ person }: { person: Elderly }) {
   const allergyAlert = hasAllergy(person.allergies);
@@ -240,7 +252,7 @@ export default function PublicProfile({ person }: { person: Elderly }) {
         {hasHealth && (
           <Section number={2} title="ข้อมูลด้านสุขภาพ">
             {person.chronicDiseases.length > 0 && (
-              <Row label="โรคประจำตัว">{list(person.chronicDiseases)}</Row>
+              <Row label="โรคประจำตัว"><BulletList items={person.chronicDiseases} /></Row>
             )}
             {person.visionStatus && (
               <Row label="การมองเห็น">{person.visionStatus}</Row>
@@ -283,7 +295,7 @@ export default function PublicProfile({ person }: { person: Elderly }) {
               <Row label="อาชีพปัจจุบัน">{person.occupation}</Row>
             )}
             {person.incomeSource.length > 0 && (
-              <Row label="แหล่งที่มาของรายได้หลัก">{list(person.incomeSource)}</Row>
+              <Row label="แหล่งที่มาของรายได้หลัก"><BulletList items={person.incomeSource} /></Row>
             )}
             {person.careerSupportNeed && (
               <Row label="ความต้องการส่งเสริมด้านอาชีพ">
@@ -301,15 +313,15 @@ export default function PublicProfile({ person }: { person: Elderly }) {
               </Row>
             )}
             {person.activities.length > 0 && (
-              <Row label="กิจกรรมที่เข้าร่วม">{list(person.activities)}</Row>
+              <Row label="กิจกรรมที่เข้าร่วม"><BulletList items={person.activities} /></Row>
             )}
             {person.groupMemberships.length > 0 && (
               <Row label="เป็นสมาชิกกลุ่ม/องค์กร">
-                {list(person.groupMemberships)}
+                <BulletList items={person.groupMemberships} />
               </Row>
             )}
             {person.skills.length > 0 && (
-              <Row label="ทักษะ / ความสามารถพิเศษ">{list(person.skills)}</Row>
+              <Row label="ทักษะ / ความสามารถพิเศษ"><BulletList items={person.skills} /></Row>
             )}
           </Section>
         )}
@@ -330,7 +342,7 @@ export default function PublicProfile({ person }: { person: Elderly }) {
             )}
             {person.safetyFeatures.length > 0 && (
               <Row label="ความปลอดภัย / สิ่งอำนวยความสะดวก">
-                {list(person.safetyFeatures)}
+                <BulletList items={person.safetyFeatures} />
               </Row>
             )}
             {person.accidentHistory && (

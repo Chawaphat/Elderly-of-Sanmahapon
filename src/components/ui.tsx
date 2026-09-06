@@ -13,8 +13,7 @@ const variants: Record<Variant, string> = {
   secondary:
     "bg-surface text-ink ring-1 ring-line-strong hover:bg-canvas hover:ring-ink-faint",
   ghost: "text-ink-soft hover:bg-canvas hover:text-ink",
-  danger:
-    "bg-surface text-danger ring-1 ring-danger/30 hover:bg-danger-soft",
+  danger: "bg-surface text-danger ring-1 ring-danger/30 hover:bg-danger-soft",
 };
 
 export function Button({
@@ -39,25 +38,28 @@ export function ButtonLink({
 
 /* ---------- ฟิลด์ ---------- */
 
-const control =
-  "w-full rounded-xl bg-surface px-4 py-3 text-[1.05rem] text-ink ring-1 ring-line-strong outline-none transition-shadow placeholder:text-ink-faint focus:ring-2 focus:ring-brand";
-
 export function Field({
   label,
   htmlFor,
   hint,
+  action,
   children,
 }: {
   label: string;
   htmlFor: string;
   hint?: string;
+  /** แสดงมุมขวาของบรรทัดหัวข้อ (เช่น ปุ่มติ๊กซ่อน) */
+  action?: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <div>
-      <label htmlFor={htmlFor} className="mb-1.5 block font-medium">
-        {label}
-      </label>
+      <div className="mb-1.5 flex items-start justify-between gap-3">
+        <label htmlFor={htmlFor} className="block font-medium">
+          {label}
+        </label>
+        {action && <div className="shrink-0">{action}</div>}
+      </div>
       {children}
       {hint && <p className="mt-1 text-sm text-ink-faint">{hint}</p>}
     </div>
@@ -65,18 +67,20 @@ export function Field({
 }
 
 export function TextInput(props: ComponentProps<"input">) {
-  return <input {...props} className={`${control} ${props.className ?? ""}`} />;
+  return (
+    <input {...props} className={`field-control ${props.className ?? ""}`} />
+  );
 }
 
 export function TextArea(props: ComponentProps<"textarea">) {
   return (
-    <textarea {...props} className={`${control} ${props.className ?? ""}`} />
+    <textarea {...props} className={`field-control ${props.className ?? ""}`} />
   );
 }
 
 export function Select(props: ComponentProps<"select">) {
   return (
-    <select {...props} className={`${control} ${props.className ?? ""}`}>
+    <select {...props} className={`field-control ${props.className ?? ""}`}>
       {props.children}
     </select>
   );

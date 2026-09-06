@@ -3,21 +3,18 @@
 @theme {
   --font-sans: var(--font-sarabun), ui-sans-serif, system-ui, sans-serif;
 
-  /* พื้นผิว / ตัวอักษร */
   --color-canvas: #fcfcfb;
   --color-surface: #ffffff;
   --color-ink: #1a1a1a;
   --color-ink-soft: #6a6a6a;
   --color-ink-faint: #9a9a9a;
   --color-line: #ececea;
-  --color-line-strong: #dededb;
+  --color-line-strong: #cbcbc4;
 
-  /* สีหลัก — ใช้อย่างประหยัด */
   --color-brand: #13756a;
   --color-brand-dark: #0d5a52;
   --color-brand-soft: #edf5f3;
 
-  /* แจ้งเตือน */
   --color-danger: #c0362c;
   --color-danger-soft: #fcefed;
   --color-ok: #1f7a55;
@@ -31,7 +28,6 @@ html {
   font-size: 17px;
   -webkit-text-size-adjust: 100%;
 }
-
 @media (min-width: 768px) {
   html {
     font-size: 18px;
@@ -56,7 +52,43 @@ body {
   background: var(--color-brand-soft);
 }
 
-/* พิมพ์ QR: ซ่อนทุกอย่างยกเว้นพื้นที่พิมพ์ */
+/* ช่องกรอก/เลือก — ให้มีเส้นขอบชัดเหมือนกันทุกชนิด (input / textarea / select) */
+.field-control {
+  width: 100%;
+  border-radius: 0.75rem;
+  background-color: var(--color-surface);
+  padding: 0.7rem 1rem;
+  font-size: 1.05rem;
+  line-height: 1.5;
+  color: var(--color-ink);
+  border: 1px solid var(--color-line-strong);
+  outline: none;
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.field-control::placeholder {
+  color: var(--color-ink-faint);
+}
+.field-control:focus {
+  border-color: var(--color-brand);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-brand) 22%, transparent);
+}
+.field-control:disabled {
+  background-color: var(--color-canvas);
+  color: var(--color-ink-faint);
+}
+
+select.field-control {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2.5rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%236a6a6a' stroke-width='2.5'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M6 9l6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.75rem center;
+  background-size: 1.1rem;
+}
+
 @media print {
   body {
     background: #fff;

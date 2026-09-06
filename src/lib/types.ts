@@ -12,7 +12,7 @@ export const BLOOD_TYPES: BloodType[] = ["A", "B", "AB", "O", "ไม่ทร�
  * ชื่อ / อายุ / เพศ / กรุ๊ปเลือด / ประวัติแพ้ยา ไม่อยู่ในนี้ — แสดงต่อทุกคนเสมอเพื่อความปลอดภัย
  */
 export const HIDEABLE_FIELDS = [
-  { key: "birth_date", label: "3. วันเดือนปีเกิด" },
+  { key: "birth_date", label: "2. วันเดือนปีเกิด" },
   { key: "marital_status", label: "5. สถานภาพ" },
   { key: "registered_address", label: "6. ที่อยู่ตามทะเบียนบ้าน" },
   { key: "current_address", label: "7. ที่อยู่ปัจจุบัน" },
@@ -71,14 +71,14 @@ export interface CustomField {
 export interface Elderly {
   /** UUID สุ่ม — ใช้ใน URL และ QR Code */
   id: string;
-  /** รหัสสั้นสำหรับแสดงผล เช่น "001" */
+  /** รหัสประจำตัวสั้น เช่น "001" — ผู้ดูแลกรอกเองได้ หรือเว้นว่างให้ระบบสร้าง */
   code: string;
 
   // ---------- ส่วนที่ 1: ข้อมูลทั่วไป ----------
   titlePrefix: string;
   fullName: string;
-  age: number;
   birthDate: string; // YYYY-MM-DD (ค.ศ.) หรือ ""
+  age: number;
   gender: Gender;
   maritalStatus: string;
 
@@ -142,14 +142,15 @@ export interface Elderly {
   updatedAt: string;
 }
 
-/** ข้อมูลที่กรอกจากฟอร์ม (ไม่มี id / code / timestamps) */
-export type ElderlyInput = Omit<Elderly, "id" | "code" | "updatedAt">;
+/** ข้อมูลที่กรอกจากฟอร์ม (ไม่มี id / timestamps) — code กรอกได้ เว้นว่างให้ระบบสร้าง */
+export type ElderlyInput = Omit<Elderly, "id" | "updatedAt">;
 
 export const EMPTY_ELDERLY_INPUT: ElderlyInput = {
+  code: "",
   titlePrefix: "",
   fullName: "",
-  age: 0,
   birthDate: "",
+  age: 0,
   gender: "ชาย",
   maritalStatus: "",
 
@@ -204,25 +205,12 @@ export const EMPTY_ELDERLY_INPUT: ElderlyInput = {
   accidentHistory: "",
 
   customFields: [],
-  // ข้อมูลเศรษฐกิจ/สังคม/ที่อยู่อาศัย ค่อนข้างละเอียดอ่อน — ซ่อนจากบุคคลภายนอกไว้ก่อนโดยค่าเริ่มต้น
-  hiddenFields: [
-    "occupation",
-    "income_source",
-    "career_support_need",
-    "social_participation",
-    "activities",
-    "group_memberships",
-    "skills",
-    "living_with",
-    "housing_type",
-    "house_condition",
-    "safety_features",
-    "accident_history",
-  ],
+  // ค่าเริ่มต้น: ไม่ซ่อนอะไร — ผู้ดูแลเลือกซ่อนทีละข้อได้เองที่ปุ่มข้างหัวข้อ
+  hiddenFields: [],
 };
 
 export function toInput(e: Elderly): ElderlyInput {
-  const { id: _id, code: _code, updatedAt: _u, ...rest } = e;
+  const { id: _id, updatedAt: _u, ...rest } = e;
   return rest;
 }
 

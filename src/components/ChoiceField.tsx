@@ -28,13 +28,13 @@ export default function ChoiceField({
 
   if (editingCustom) {
     return (
-      <div className="flex gap-2">
+      <div>
         <TextInput
           id={id}
           autoFocus
           required={required}
           value={value}
-          placeholder="พิมพ์คำตอบ"
+          placeholder="พิมพ์คำตอบ (อื่น ๆ โปรดระบุ)"
           onChange={(e) => onChange(e.target.value)}
         />
         <button
@@ -43,9 +43,9 @@ export default function ChoiceField({
             setEditingCustom(false);
             onChange("");
           }}
-          className="shrink-0 rounded-xl px-3 text-[0.9rem] font-medium text-ink-soft ring-1 ring-line-strong hover:bg-canvas"
+          className="mt-1 text-[0.82rem] text-ink-faint underline hover:text-ink"
         >
-          เลือกจากรายการ
+          ← เลือกจากรายการแทน
         </button>
       </div>
     );

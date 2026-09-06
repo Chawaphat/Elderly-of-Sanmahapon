@@ -5,11 +5,11 @@
 --
 -- รันต่อจาก 002_survey_fields.sql (ต้องรันไฟล์นั้นก่อน)
 -- ✅ ไม่ DROP ตารางเดิม — ใช้ ALTER TABLE เท่านั้น ข้อมูลเดิมไม่หาย
+-- ✅ รันซ้ำได้ (idempotent) — เผื่อเคยรันบางส่วนไปแล้ว
 --
--- ⚠️ ที่อยู่แบบข้อความเดิม (`address`, `registered_address`) จะไม่ถูกใช้ในแอปอีกต่อไป
---    (เก็บ column ไว้เฉย ๆ ไม่ลบ) เพราะแยกเป็นช่องละเอียดแล้ว
---    ข้อมูล 10 คนตัวอย่างเดิมจะต้อง "แก้ไขที่อยู่ใหม่" ทีละคนผ่านฟอร์ม (auto แยกให้ไม่ได้
---    เพราะเป็นข้อความอิสระ ไม่ใช่รูปแบบตายตัว)
+-- ⚠️ ที่อยู่แบบข้อความเดิม (`address`, `registered_address`) ถูกลบทิ้ง
+--    เพราะแยกเป็นช่องละเอียด (จังหวัด/อำเภอ/ตำบล/...) แทนแล้ว
+--    ข้อมูล 10 คนตัวอย่างเดิมต้อง "แก้ไขที่อยู่ใหม่" ทีละคนผ่านฟอร์ม
 -- ============================================================================
 
 alter table public.elderly
@@ -31,48 +31,51 @@ alter table public.elderly
 
   add column if not exists caregiver_same_as_emergency_contact boolean not null default false;
 
--- ข้อ 23 (แหล่งที่มาของรายได้) และ ข้อ 28 (ทักษะ) เปลี่ยนจากเลือกได้ข้อเดียวเป็นหลายข้อ
--- แปลงค่าเดิม (ถ้ามี) ให้กลายเป็น array 1 สมาชิก ไม่ทิ้งข้อมูล
-alter table public.elderly
-  alter column income_source drop default,
-  alter column income_source type text[]
-    using case
-      when income_source is null or income_source = '' then '{}'::text[]
-      else array[income_source]
-    end,
-  alter column income_source set not null,
-  alter column income_source set default '{}'::text[];
+-- ลบ column ที่อยู่แบบข้อความก้อนเดียว (แอปไม่ใช้แล้ว + `address` เป็น NOT NULL ทำให้ insert ไม่ผ่าน)
+alter table public.elderly drop column if exists address;
+alter table public.elderly drop column if exists registered_address;
 
-alter table public.elderly
-  alter column skills drop default,
-  alter column skills type text[]
-    using case
-      when skills is null or skills = '' then '{}'::text[]
-      else array[skills]
-    end,
-  alter column skills set not null,
-  alter column skills set default '{}'::text[];
+-- ข้อ 23 (แหล่งที่มาของรายได้) และ ข้อ 28 (ทักษะ) เปลี่ยนจากเลือกได้ข้อเดียวเป็นหลายข้อ
+-- แปลงค่าเดิม (ถ้ามี) ให้กลายเป็น array 1 สมาชิก — ทำเฉพาะตอน column ยังเป็น text อยู่ (รันซ้ำได้)
+do $$
+begin
+  if (select data_type from information_schema.columns
+      where table_schema = 'public' and table_name = 'elderly'
+        and column_name = 'income_source') = 'text' then
+    alter table public.elderly alter column income_source drop default;
+    alter table public.elderly alter column income_source type text[]
+      using case when income_source is null or income_source = '' then '{}'::text[] else array[income_source] end;
+    alter table public.elderly alter column income_source set not null;
+    alter table public.elderly alter column income_source set default '{}'::text[];
+  end if;
+
+  if (select data_type from information_schema.columns
+      where table_schema = 'public' and table_name = 'elderly'
+        and column_name = 'skills') = 'text' then
+    alter table public.elderly alter column skills drop default;
+    alter table public.elderly alter column skills type text[]
+      using case when skills is null or skills = '' then '{}'::text[] else array[skills] end;
+    alter table public.elderly alter column skills set not null;
+    alter table public.elderly alter column skills set default '{}'::text[];
+  end if;
+end $$;
 
 -- ============================================================================
--- ค่าเริ่มต้นของ hidden_fields เดิมอ้างถึงหมวดใหญ่ (section_economic/social/housing)
--- ซึ่งไม่มีความหมายอีกต่อไปหลัง migration นี้ (เปลี่ยนเป็นซ่อนทีละข้อ) — แทนที่ด้วยชุดคีย์ใหม่
--- ที่ตรงกันทุกประการ (แถวที่ยังเป็นค่าเริ่มต้นเดิมเท่านั้นที่ถูกแก้ ไม่แตะแถวที่ผู้ดูแลปรับเองแล้ว)
+-- hidden_fields: ค่าเริ่มต้น = ไม่ซ่อนอะไร (ผู้ดูแลเลือกซ่อนทีละข้อเองที่ปุ่มข้างหัวข้อ)
+-- รีเซ็ตเฉพาะแถวที่ยังเป็นค่า default อัตโนมัติจากรอบก่อน (ไม่แตะแถวที่ผู้ดูแลตั้งเอง)
 -- ============================================================================
 update public.elderly
-set hidden_fields = array[
-  'occupation', 'income_source', 'career_support_need',
-  'social_participation', 'activities', 'group_memberships', 'skills',
-  'living_with', 'housing_type', 'house_condition', 'safety_features', 'accident_history'
-]::text[]
-where hidden_fields = array['section_economic', 'section_social', 'section_housing']::text[];
-
-alter table public.elderly
-  alter column hidden_fields
-  set default array[
+set hidden_fields = '{}'::text[]
+where hidden_fields in (
+  array['section_economic', 'section_social', 'section_housing']::text[],
+  array[
     'occupation', 'income_source', 'career_support_need',
     'social_participation', 'activities', 'group_memberships', 'skills',
     'living_with', 'housing_type', 'house_condition', 'safety_features', 'accident_history'
-  ]::text[];
+  ]::text[]
+);
+
+alter table public.elderly alter column hidden_fields set default '{}'::text[];
 
 -- ============================================================================
 -- อัปเดต RPC get_elderly_public — ซ่อนข้อมูลได้ "ทีละข้อ" (ประมาณ 31 ข้อ) แทนการรวมเป็นหมวดใหญ่

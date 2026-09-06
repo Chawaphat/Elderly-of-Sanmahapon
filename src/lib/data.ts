@@ -289,6 +289,18 @@ export async function listElderly(): Promise<Elderly[]> {
   return (data as ElderlyRow[]).map(fromRow);
 }
 
+/** เดารหัสถัดไปแบบเลข 3 หลัก (นับเฉพาะรหัสที่เป็นตัวเลขล้วน) */
+export async function nextElderlyCode(): Promise<string> {
+  const supabase = await createClient();
+  const { data } = await supabase.from("elderly").select("code");
+  const max = (data ?? []).reduce((m, r) => {
+    const c = String(r.code ?? "");
+    const n = parseInt(c, 10);
+    return /^\d+$/.test(c) && n > m ? n : m;
+  }, 0);
+  return String(max + 1).padStart(3, "0");
+}
+
 export const getElderly = cache(async (id: string): Promise<Elderly | null> => {
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -300,14 +312,28 @@ export const getElderly = cache(async (id: string): Promise<Elderly | null> => {
   return data ? fromRow(data as ElderlyRow) : null;
 });
 
+function withCode(input: ElderlyInput) {
+  const row = toRow(input);
+  const code = input.code.trim();
+  // เว้นว่าง = ให้ DB สร้างให้ (create) / ไม่เปลี่ยน (update)
+  return code ? { ...row, code } : row;
+}
+
+function friendlyDbError(message: string): string {
+  if (/duplicate key|unique constraint/i.test(message) && /code/i.test(message)) {
+    return "รหัสประจำตัวนี้มีอยู่แล้ว กรุณาใช้รหัสอื่น";
+  }
+  return message;
+}
+
 export async function createElderly(input: ElderlyInput): Promise<Elderly> {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("elderly")
-    .insert(toRow(input))
+    .insert(withCode(input))
     .select("*")
     .single();
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyDbError(error.message));
   return fromRow(data as ElderlyRow);
 }
 
@@ -318,11 +344,11 @@ export async function updateElderly(
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("elderly")
-    .update(toRow(input))
+    .update(withCode(input))
     .eq("id", id)
     .select("*")
     .single();
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(friendlyDbError(error.message));
   return fromRow(data as ElderlyRow);
 }
 

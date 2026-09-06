@@ -30,6 +30,9 @@ export async function saveElderlyAction(
   if (!input.fullName.trim()) {
     return { ok: false, error: "กรุณากรอกชื่อ - นามสกุล" };
   }
+  if (!input.code.trim()) {
+    return { ok: false, error: "กรุณากรอกรหัสประจำตัว" };
+  }
 
   try {
     const saved =
@@ -61,6 +64,21 @@ export async function deleteElderlyAction(id: string): Promise<ActionResult> {
       error: e instanceof Error ? e.message : "ลบไม่สำเร็จ",
     };
   }
+}
+
+/** ตรวจว่ารหัสประจำตัวซ้ำกับคนอื่นไหม (ยกเว้นคนที่กำลังแก้ไขอยู่) */
+export async function checkCodeTakenAction(
+  code: string,
+  excludeId: string | null
+): Promise<boolean> {
+  await requireUser();
+  const trimmed = code.trim();
+  if (!trimmed) return false;
+  const supabase = await createClient();
+  let q = supabase.from("elderly").select("id").eq("code", trimmed);
+  if (excludeId) q = q.neq("id", excludeId);
+  const { data } = await q.limit(1);
+  return Boolean(data && data.length > 0);
 }
 
 export async function signOutAction() {
