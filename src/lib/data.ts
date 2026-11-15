@@ -139,7 +139,10 @@ function fromRow(row: ElderlyRow): Elderly {
 
     bloodType: toBloodType(row.blood_type),
     chronicDiseases: strArray(row.chronic_diseases),
-    allergies: row.allergies,
+    drugAllergy: row.drug_allergy ?? "",
+    foodAllergy: row.food_allergy ?? "",
+    allergies:
+      row.allergies && row.allergies !== "ไม่มี" ? row.allergies : "",
     visionStatus: row.vision_status ?? "",
     hearingStatus: row.hearing_status ?? "",
     mobilityStatus: row.mobility_status ?? "",
@@ -245,6 +248,8 @@ function toRow(input: ElderlyInput) {
 
     blood_type: input.bloodType,
     chronic_diseases: cleanStrArray(input.chronicDiseases),
+    drug_allergy: input.drugAllergy.trim() || null,
+    food_allergy: input.foodAllergy.trim() || null,
     allergies: input.allergies.trim() || "ไม่มี",
     vision_status: input.visionStatus.trim() || null,
     hearing_status: input.hearingStatus.trim() || null,

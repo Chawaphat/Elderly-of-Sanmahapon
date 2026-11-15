@@ -106,7 +106,9 @@ export interface Elderly {
   // ---------- ส่วนที่ 2: ข้อมูลด้านสุขภาพ ----------
   bloodType: BloodType;
   chronicDiseases: string[];
-  allergies: string;
+  drugAllergy: string; // แพ้ยา
+  foodAllergy: string; // แพ้อาหาร
+  allergies: string; // แพ้อื่น ๆ / รายละเอียดเพิ่มเติม
   visionStatus: string;
   hearingStatus: string;
   mobilityStatus: string;
@@ -177,7 +179,9 @@ export const EMPTY_ELDERLY_INPUT: ElderlyInput = {
 
   bloodType: "ไม่ทราบ",
   chronicDiseases: [],
-  allergies: "ไม่มี",
+  drugAllergy: "",
+  foodAllergy: "",
+  allergies: "",
   visionStatus: "",
   hearingStatus: "",
   mobilityStatus: "",
@@ -260,6 +264,8 @@ export interface ElderlyRow {
 
   blood_type: string;
   chronic_diseases: string[] | null;
+  drug_allergy: string | null;
+  food_allergy: string | null;
   allergies: string;
   vision_status: string | null;
   hearing_status: string | null;

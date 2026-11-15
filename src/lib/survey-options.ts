@@ -28,8 +28,10 @@ export const DISABILITY_TYPE_OPTIONS = [
 
 export const YES_NO_OPTIONS = ["ไม่มี", "มี"];
 
+export const NO_CHRONIC_DISEASE_OPTION = "ไม่มีโรคประจำตัว";
+
 export const CHRONIC_DISEASE_OPTIONS = [
-  "ไม่มีโรคประจำตัว",
+  NO_CHRONIC_DISEASE_OPTION,
   "โรคหัวใจ",
   "โรคความดันโลหิตสูง",
   "ภาวะโลหิตจางเรื้อรัง",

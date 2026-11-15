@@ -309,7 +309,7 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
             </Field>
 
             <Field
-              label="8. โทรศัพท์"
+              label="6. โทรศัพท์"
               htmlFor="phone"
               action={<HideToggle k="phone" />}
             >
@@ -325,7 +325,7 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
           </div>
 
           <div className="mt-5 border-t border-line pt-5">
-            <SubHeading label="6. ที่อยู่ตามทะเบียนบ้าน" k="registered_address" />
+            <SubHeading label="7. ที่อยู่ตามทะเบียนบ้าน" k="registered_address" />
             <div className="mt-3">
               <AddressFields
                 idPrefix="registered"
@@ -350,7 +350,7 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
 
             {!form.currentAddressSameAsRegistered && (
               <div className="mt-3">
-                <SubHeading label="7. ที่อยู่ปัจจุบัน" k="current_address" />
+                <SubHeading label="8. ที่อยู่ปัจจุบัน" k="current_address" />
                 <div className="mt-3">
                   <AddressFields
                     idPrefix="current"
@@ -513,25 +513,49 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
               <MultiChoiceField
                 value={form.chronicDiseases}
                 options={OPT.CHRONIC_DISEASE_OPTIONS}
+                exclusiveOption={OPT.NO_CHRONIC_DISEASE_OPTION}
                 onChange={(v) => set("chronicDiseases", v)}
               />
             </Field>
           </div>
 
-          <div className="mt-4">
-            <Field
-              label="15. ประวัติการแพ้ยา / อาหาร"
-              htmlFor="allergies"
-              hint='ถ้าไม่แพ้ ให้พิมพ์ว่า "ไม่มี" — ข้อมูลนี้แสดงต่อทุกคนเสมอ (เพื่อความปลอดภัย)'
-            >
-              <TextArea
-                id="allergies"
-                rows={2}
-                required
-                value={form.allergies}
-                onChange={(e) => set("allergies", e.target.value)}
-              />
-            </Field>
+          <div className="mt-4 rounded-xl bg-danger-soft/40 p-4 ring-1 ring-danger/15">
+            <p className="font-medium">15. ประวัติการแพ้ยา / อาหาร</p>
+            <p className="mt-0.5 text-sm text-ink-faint">
+              ไม่แพ้ให้เว้นว่าง · ข้อมูลนี้แสดงต่อทุกคนเสมอ เพื่อความปลอดภัย
+            </p>
+            <div className="mt-3 space-y-3">
+              <Field label="แพ้ยา" htmlFor="drugAllergy">
+                <TextArea
+                  id="drugAllergy"
+                  rows={2}
+                  placeholder="เช่น เพนนิซิลลิน (Penicillin), ซัลฟา (Sulfa)"
+                  value={form.drugAllergy}
+                  onChange={(e) => set("drugAllergy", e.target.value)}
+                />
+              </Field>
+              <Field label="แพ้อาหาร" htmlFor="foodAllergy">
+                <TextArea
+                  id="foodAllergy"
+                  rows={2}
+                  placeholder="เช่น อาหารทะเล (กุ้ง, ปู), ถั่ว, นมวัว"
+                  value={form.foodAllergy}
+                  onChange={(e) => set("foodAllergy", e.target.value)}
+                />
+              </Field>
+              <Field
+                label="แพ้อื่น ๆ / รายละเอียดเพิ่มเติม"
+                htmlFor="allergies"
+                hint="เช่น ฝุ่น ละอองเกสร ขนสัตว์ สารเคมี ยางลาเท็กซ์"
+              >
+                <TextArea
+                  id="allergies"
+                  rows={2}
+                  value={form.allergies}
+                  onChange={(e) => set("allergies", e.target.value)}
+                />
+              </Field>
+            </div>
           </div>
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2">

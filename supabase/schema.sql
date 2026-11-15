@@ -69,7 +69,9 @@ create table public.elderly (
   blood_type                text not null default 'ไม่ทราบ'
                               check (blood_type in ('A', 'B', 'AB', 'O', 'ไม่ทราบ')),
   chronic_diseases          text[] not null default '{}'::text[],
-  allergies                 text not null default 'ไม่มี',
+  drug_allergy              text,               -- แพ้ยา
+  food_allergy              text,               -- แพ้อาหาร
+  allergies                 text not null default 'ไม่มี',  -- แพ้อื่น ๆ / รายละเอียดเพิ่มเติม
   vision_status             text,
   hearing_status            text,
   mobility_status           text,
@@ -163,6 +165,8 @@ as $$
       e.gender,
       e.photo_url,
       e.blood_type,
+      e.drug_allergy,
+      e.food_allergy,
       e.allergies,
       e.updated_at,
       '{}'::text[] as hidden_fields,

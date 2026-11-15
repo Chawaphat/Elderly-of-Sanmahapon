@@ -7,6 +7,7 @@ interface MultiChoiceFieldProps {
   value: string[];
   options: readonly string[];
   onChange: (value: string[]) => void;
+  exclusiveOption?: string;
 }
 
 /** checkbox หลายตัวเลือก + เพิ่มตัวเลือกเองได้ไม่จำกัด (แสดงเป็น chip) */
@@ -14,11 +15,18 @@ export default function MultiChoiceField({
   value,
   options,
   onChange,
+  exclusiveOption,
 }: MultiChoiceFieldProps) {
   const [draft, setDraft] = useState("");
   const extra = value.filter((v) => !options.includes(v));
+  const exclusiveSelected = exclusiveOption !== undefined && value.includes(exclusiveOption);
 
   function toggle(opt: string, checked: boolean) {
+    if (checked && opt === exclusiveOption) {
+      setDraft("");
+      onChange([opt]);
+      return;
+    }
     onChange(checked ? [...value, opt] : value.filter((v) => v !== opt));
   }
 
@@ -39,12 +47,15 @@ export default function MultiChoiceField({
         {options.map((opt) => (
           <label
             key={opt}
-            className="flex items-start gap-2.5 rounded-lg px-2 py-1.5 text-[0.98rem]"
+            className={`flex items-start gap-2.5 rounded-lg px-2 py-1.5 text-[0.98rem] ${
+              exclusiveSelected && opt !== exclusiveOption ? "opacity-50" : ""
+            }`}
           >
             <input
               type="checkbox"
               className="mt-1 h-4 w-4 shrink-0"
               checked={value.includes(opt)}
+              disabled={exclusiveSelected && opt !== exclusiveOption}
               onChange={(e) => toggle(opt, e.target.checked)}
             />
             <span>{opt}</span>
@@ -77,6 +88,7 @@ export default function MultiChoiceField({
         <TextInput
           value={draft}
           placeholder="พิมพ์ตัวเลือกเพิ่มเติม แล้วกด “เพิ่ม”"
+          disabled={exclusiveSelected}
           onChange={(e) => setDraft(e.target.value)}
           onKeyDown={(e) => {
             if (e.key === "Enter") {
@@ -85,7 +97,7 @@ export default function MultiChoiceField({
             }
           }}
         />
-        <Button type="button" variant="secondary" onClick={addCustom}>
+        <Button type="button" variant="secondary" onClick={addCustom} disabled={exclusiveSelected}>
           เพิ่ม
         </Button>
       </div>

@@ -65,9 +65,17 @@ function BulletList({ items }: { items: string[] }) {
 }
 
 export default function PublicProfile({ person }: { person: Elderly }) {
-  const allergyAlert = hasAllergy(person.allergies);
   const grouped = groupByCategory(person.customFields);
-  const displayName = [person.titlePrefix, person.fullName].filter(Boolean).join("");
+  const displayName = [person.titlePrefix, person.fullName]
+    .filter(Boolean)
+    .join("");
+
+  const allergyLines = [
+    { label: "แพ้ยา", value: person.drugAllergy },
+    { label: "แพ้อาหาร", value: person.foodAllergy },
+    { label: "แพ้อื่น ๆ", value: person.allergies },
+  ].filter((a) => hasAllergy(a.value));
+  const allergyAlert = allergyLines.length > 0;
 
   const customRows = (cat: string) =>
     (grouped.get(cat) ?? []).map((f) => (
@@ -137,44 +145,62 @@ export default function PublicProfile({ person }: { person: Elderly }) {
 
   return (
     <main className="mx-auto max-w-xl px-5 py-8 sm:py-12">
-      {/* หัว */}
-      <div className="flex items-center gap-4">
-        <Avatar name={person.fullName} src={person.photoUrl} size={88} />
-        <div className="min-w-0">
-          <h1 className="text-2xl font-bold sm:text-3xl">{displayName}</h1>
-          <p className="mt-1 text-ink-soft">
-            {person.age} ปี · {person.gender} · กรุ๊ปเลือด {person.bloodType}
-          </p>
-          <p className="text-sm text-ink-faint">รหัสประจำตัว {person.code}</p>
-        </div>
-      </div>
+      {/* หัว — รูปสี่เหลี่ยม + ข้อมูลหลัก + การแพ้ยา อยู่ในกรอบเดียว */}
+      <div className="overflow-hidden rounded-3xl bg-surface shadow-card ring-1 ring-line">
+        <div className="flex flex-col gap-5 p-5 sm:flex-row sm:p-6">
+          <Avatar
+            name={person.fullName}
+            src={person.photoUrl}
+            size={148}
+            shape="square"
+            className="mx-auto sm:mx-0"
+          />
 
-      {/* แพ้ยา — เด่นที่สุด */}
-      <div
-        className={
-          "mt-6 rounded-2xl p-5 ring-1 " +
-          (allergyAlert
-            ? "bg-danger-soft ring-danger/25"
-            : "bg-ok-soft ring-ok/20")
-        }
-      >
-        <div className="flex items-center gap-2">
-          <span className="text-xl" aria-hidden>
-            {allergyAlert ? "⚠️" : "✓"}
-          </span>
-          <h2
-            className={
-              "text-lg font-bold " + (allergyAlert ? "text-danger" : "text-ok")
-            }
-          >
-            {allergyAlert ? "แพ้ยา / อาหาร" : "ไม่มีประวัติการแพ้ยา"}
-          </h2>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-2xl font-bold leading-tight sm:text-[1.9rem]">
+              {displayName}
+            </h1>
+            <p className="mt-1.5 text-lg text-ink-soft">
+              อายุ {person.age} ปี · เพศ {person.gender}
+            </p>
+            <p className="text-lg text-ink-soft">
+              กรุ๊ปเลือด {person.bloodType} · รหัสประจำตัว {person.code}
+            </p>
+
+            <div
+              className={
+                "mt-3.5 rounded-xl px-4 py-3 ring-1 " +
+                (allergyAlert
+                  ? "bg-danger-soft ring-danger/25"
+                  : "bg-ok-soft ring-ok/20")
+              }
+            >
+              <div className="flex items-center gap-2">
+                <span className="text-xl" aria-hidden>
+                  {allergyAlert ? "⚠️" : "✓"}
+                </span>
+                <span
+                  className={
+                    "text-lg font-bold " +
+                    (allergyAlert ? "text-danger" : "text-ok")
+                  }
+                >
+                  {allergyAlert
+                    ? "แพ้ยา / อาหาร"
+                    : "ไม่มีประวัติการแพ้ยา / อาหาร"}
+                </span>
+              </div>
+              {allergyLines.map((a) => (
+                <p
+                  key={a.label}
+                  className="mt-1.5 text-xl font-semibold leading-snug text-danger"
+                >
+                  {a.label}: {a.value}
+                </p>
+              ))}
+            </div>
+          </div>
         </div>
-        {allergyAlert && (
-          <p className="mt-1.5 text-xl font-semibold text-danger">
-            {person.allergies}
-          </p>
-        )}
       </div>
 
       <div className="mt-6 space-y-5">
