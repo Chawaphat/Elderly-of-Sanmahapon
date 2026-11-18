@@ -51,6 +51,18 @@ function groupByCategory(fields: CustomField[]) {
 
 const BUILTIN_SECTIONS = ["การติดต่อ", "ข้อมูลสุขภาพ"];
 
+function formatThaiBirthDate(dateText: string) {
+  const [year, month, day] = dateText.split("-").map(Number);
+  if (!year || !month || !day) return dateText;
+  const date = new Date(year, month - 1, day);
+  if (Number.isNaN(date.getTime())) return dateText;
+  return new Intl.DateTimeFormat("th-TH-u-ca-buddhist", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(date);
+}
+
 /** แสดงหลายค่าเป็นรายการ bullet — ถ้ามีค่าเดียวก็แสดงเป็นข้อความปกติ */
 function BulletList({ items }: { items: string[] }) {
   const clean = items.filter((s) => s && s.trim());
@@ -206,7 +218,9 @@ export default function PublicProfile({ person }: { person: Elderly }) {
       <div className="mt-6 space-y-5">
         {hasContact && (
           <Section number={1} title="ข้อมูลทั่วไปและการติดต่อ">
-            {person.birthDate && <Row label="วันเกิด">{person.birthDate}</Row>}
+            {person.birthDate && (
+              <Row label="วันเกิด">{formatThaiBirthDate(person.birthDate)}</Row>
+            )}
             {person.maritalStatus && (
               <Row label="สถานภาพ">{person.maritalStatus}</Row>
             )}
