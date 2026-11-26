@@ -40,6 +40,7 @@ export const HIDEABLE_FIELDS = [
   { key: "activities", label: "28. กิจกรรมที่เข้าร่วม" },
   { key: "group_memberships", label: "29. เป็นสมาชิกกลุ่ม/องค์กร" },
   { key: "skills", label: "30. ทักษะ/ความสามารถพิเศษ" },
+  { key: "house_location", label: "ตำแหน่งที่ตั้งบ้าน (แผนที่)" },
   { key: "living_with", label: "31. พักอาศัยอยู่กับ" },
   { key: "housing_type", label: "32. ลักษณะที่อยู่อาศัย" },
   { key: "house_condition", label: "33. สภาพบ้าน" },
@@ -143,6 +144,8 @@ export interface Elderly {
   skills: string[];
 
   // ---------- ส่วนที่ 5: ที่อยู่อาศัยและความปลอดภัย ----------
+  latitude: string; // องศาทศนิยม หรือ "" — กรอกเฉพาะตอนเพิ่ม/แก้ไข ไม่แสดงเป็นข้อความตอนดูข้อมูล
+  longitude: string;
   livingWith: string;
   housingType: string;
   houseCondition: string;
@@ -215,6 +218,8 @@ export const EMPTY_ELDERLY_INPUT: ElderlyInput = {
   groupMemberships: [],
   skills: [],
 
+  latitude: "",
+  longitude: "",
   livingWith: "",
   housingType: "",
   houseCondition: "",
@@ -302,6 +307,8 @@ export interface ElderlyRow {
   group_memberships: string[] | null;
   skills: string[] | null;
 
+  latitude: number | null;
+  longitude: number | null;
   living_with: string | null;
   housing_type: string | null;
   house_condition: string | null;

@@ -2,6 +2,8 @@ import type { CustomField, Elderly } from "@/lib/types";
 import { formatAddress, isAddressEmpty } from "@/lib/address";
 import Avatar from "./Avatar";
 import BpRecordsView from "./BpRecordsView";
+import HouseholdMap from "./HouseholdMap";
+import { parseCoords } from "@/lib/geo";
 
 function hasAllergy(text: string) {
   const t = text.trim();
@@ -149,7 +151,10 @@ export default function PublicProfile({ person }: { person: Elderly }) {
     person.groupMemberships.length > 0 ||
     person.skills.length > 0;
 
+  const hasLocation = parseCoords(person.latitude, person.longitude) !== null;
+
   const hasHousing =
+    hasLocation ||
     person.livingWith ||
     person.housingType ||
     person.houseCondition ||
@@ -379,6 +384,15 @@ export default function PublicProfile({ person }: { person: Elderly }) {
 
         {hasHousing && (
           <Section number={5} title="ที่อยู่อาศัยและความปลอดภัย">
+            {hasLocation && (
+              <div className="pb-3.5">
+                <HouseholdMap
+                  latitude={person.latitude}
+                  longitude={person.longitude}
+                  showDirections
+                />
+              </div>
+            )}
             {person.livingWith && (
               <Row label="พักอาศัยอยู่กับ">{person.livingWith}</Row>
             )}

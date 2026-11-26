@@ -9,6 +9,7 @@ import {
   updateElderly,
 } from "@/lib/data";
 import type { ElderlyInput } from "@/lib/types";
+import { validateCoords } from "@/lib/geo";
 
 export type ActionResult = { ok: true; id: string } | { ok: false; error: string };
 
@@ -33,6 +34,9 @@ export async function saveElderlyAction(
   if (!input.code.trim()) {
     return { ok: false, error: "กรุณากรอกรหัสประจำตัว" };
   }
+
+  const coordError = validateCoords(input.latitude, input.longitude);
+  if (coordError) return { ok: false, error: coordError };
 
   try {
     const saved =

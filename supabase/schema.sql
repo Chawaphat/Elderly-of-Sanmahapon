@@ -96,6 +96,8 @@ create table public.elderly (
   skills                    text[] not null default '{}'::text[],
 
   -- ---------- ส่วนที่ 5: ที่อยู่อาศัยและความปลอดภัย --------------------------
+  latitude                  double precision check (latitude is null or latitude between -90 and 90),
+  longitude                 double precision check (longitude is null or longitude between -180 and 180),
   living_with               text,
   housing_type              text,
   house_condition           text,
@@ -229,6 +231,8 @@ as $$
       case when 'group_memberships' = any(e.hidden_fields) then '{}'::text[] else e.group_memberships end as group_memberships,
       case when 'skills' = any(e.hidden_fields) then '{}'::text[] else e.skills end as skills,
 
+      case when 'house_location' = any(e.hidden_fields) then null else e.latitude end as latitude,
+      case when 'house_location' = any(e.hidden_fields) then null else e.longitude end as longitude,
       case when 'living_with' = any(e.hidden_fields) then null else e.living_with end as living_with,
       case when 'housing_type' = any(e.hidden_fields) then null else e.housing_type end as housing_type,
       case when 'house_condition' = any(e.hidden_fields) then null else e.house_condition end as house_condition,

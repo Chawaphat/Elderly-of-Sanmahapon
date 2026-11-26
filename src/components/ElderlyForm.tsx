@@ -24,6 +24,8 @@ import MultiChoiceField from "./MultiChoiceField";
 import CustomFieldsEditor from "./CustomFieldsEditor";
 import AddressFields from "./AddressFields";
 import BirthDateField from "./BirthDateField";
+import HouseholdMap from "./HouseholdMap";
+import { validateCoords } from "@/lib/geo";
 
 interface ElderlyFormProps {
   mode: "create" | "edit";
@@ -111,6 +113,14 @@ function todayISO(): string {
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 }
 
+/** พิกัด: เก็บเฉพาะตัวเลข จุดทศนิยม และเครื่องหมายลบนำหน้า */
+function coordText(v: string): string {
+  const cleaned = v.replace(/[^\d.-]/g, "");
+  const neg = cleaned.startsWith("-");
+  const body = cleaned.replace(/-/g, "").replace(/^(\d*\.\d*).*$/, "$1");
+  return (neg ? "-" : "") + body;
+}
+
 /** เก็บเฉพาะตัวเลข (และจุดทศนิยมถ้า decimal) */
 function numericOnly(v: string, decimal = false): string {
   return decimal
@@ -190,9 +200,15 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
     }));
   }
 
+  const coordError = validateCoords(form.latitude, form.longitude);
+
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    if (coordError) {
+      setError(coordError);
+      return;
+    }
     if (!form.code.trim()) {
       setError("กรุณากรอกรหัสประจำตัว");
       return;
@@ -891,6 +907,39 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
 
         {/* ส่วนที่ 5 -------------------------------------------------- */}
         <Card title="ส่วนที่ 5 · ข้อมูลด้านที่อยู่อาศัยและความปลอดภัย">
+          <div className="mb-4 space-y-3">
+            <SubHeading label="ตำแหน่งที่ตั้งบ้าน (แผนที่)" k="house_location" />
+            <div className="grid max-w-md grid-cols-2 gap-2">
+              <Field label="ละติจูด (Latitude)" htmlFor="latitude">
+                <TextInput
+                  id="latitude"
+                  inputMode="decimal"
+                  placeholder="เช่น 18.7883"
+                  value={form.latitude}
+                  onChange={(e) => set("latitude", coordText(e.target.value))}
+                  aria-invalid={Boolean(coordError)}
+                />
+              </Field>
+              <Field label="ลองจิจูด (Longitude)" htmlFor="longitude">
+                <TextInput
+                  id="longitude"
+                  inputMode="decimal"
+                  placeholder="เช่น 98.9853"
+                  value={form.longitude}
+                  onChange={(e) => set("longitude", coordText(e.target.value))}
+                  aria-invalid={Boolean(coordError)}
+                />
+              </Field>
+            </div>
+            {coordError && (
+              <p className="text-sm font-medium text-danger">{coordError}</p>
+            )}
+            <HouseholdMap latitude={form.latitude} longitude={form.longitude} />
+            <p className="text-sm text-ink-faint">
+              คัดลอกพิกัดจาก Google Maps (กดค้างที่ตำแหน่งบ้าน) มาวางที่ช่องด้านบน — แผนที่จะแสดงตัวอย่างทันที
+            </p>
+          </div>
+
           <div className="space-y-4">
             <Field
               label="31. ผู้สูงอายุพักอาศัยอยู่กับ"

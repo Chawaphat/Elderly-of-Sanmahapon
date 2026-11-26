@@ -13,6 +13,7 @@ import type {
   Gender,
   HideableKey,
 } from "./types";
+import { parseCoords } from "./geo";
 import { BLOOD_TYPES, GENDERS, HIDEABLE_FIELDS } from "./types";
 
 /**
@@ -197,6 +198,8 @@ function fromRow(row: ElderlyRow): Elderly {
     groupMemberships: strArray(row.group_memberships),
     skills: strArray(row.skills),
 
+    latitude: row.latitude != null ? String(row.latitude) : "",
+    longitude: row.longitude != null ? String(row.longitude) : "",
     livingWith: row.living_with ?? "",
     housingType: row.housing_type ?? "",
     houseCondition: row.house_condition ?? "",
@@ -226,6 +229,7 @@ function toRow(input: ElderlyInput) {
   );
 
   const registered = addressToRow(input.registeredAddress);
+  const coords = parseCoords(input.latitude, input.longitude);
   const current = addressToRow(
     input.currentAddressSameAsRegistered ? input.registeredAddress : input.currentAddress
   );
@@ -307,6 +311,8 @@ function toRow(input: ElderlyInput) {
     group_memberships: cleanStrArray(input.groupMemberships),
     skills: cleanStrArray(input.skills),
 
+    latitude: coords?.lat ?? null,
+    longitude: coords?.lng ?? null,
     living_with: input.livingWith.trim() || null,
     housing_type: input.housingType.trim() || null,
     house_condition: input.houseCondition.trim() || null,
