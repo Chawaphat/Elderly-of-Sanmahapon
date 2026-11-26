@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Select } from "./ui";
 
 const THAI_MONTHS = [
@@ -30,16 +30,27 @@ interface Props {
   /** ค.ศ. แบบ "YYYY-MM-DD" หรือ "" */
   value: string;
   onChange: (value: string) => void;
+  /** ใช้ต่อท้าย aria-label เช่น "เกิด" → "วันเกิด" / "เดือนเกิด" / "ปีเกิด (พ.ศ.)" */
+  noun?: string;
 }
 
 /** เลือกวัน → เดือน → ปี (พ.ศ.) ทีละลำดับ แทนปฏิทินป๊อปอัป ใช้ง่ายกว่าสำหรับผู้สูงอายุ/ผู้กรอกแทน */
-export default function BirthDateField({ value, onChange }: Props) {
+export default function BirthDateField({ value, onChange, noun = "เกิด" }: Props) {
   const parsed = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   const [day, setDay] = useState<number | undefined>(parsed ? Number(parsed[3]) : undefined);
   const [month, setMonth] = useState<number | undefined>(parsed ? Number(parsed[2]) : undefined);
   const [beYear, setBeYear] = useState<number | undefined>(
     parsed ? Number(parsed[1]) + 543 : undefined
   );
+
+  // ค่าจากภายนอกเปลี่ยน (เช่น ตั้งเป็นวันนี้หลังโหลดหน้า) → อัปเดต dropdown ตาม
+  useEffect(() => {
+    const m = value.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+    if (!m) return;
+    setDay(Number(m[3]));
+    setMonth(Number(m[2]));
+    setBeYear(Number(m[1]) + 543);
+  }, [value]);
 
   const nowBE = new Date().getFullYear() + 543;
   const beYears = Array.from({ length: 111 }, (_, i) => nowBE - i);
@@ -58,7 +69,7 @@ export default function BirthDateField({ value, onChange }: Props) {
   return (
     <div className="grid grid-cols-3 gap-2">
       <Select
-        aria-label="วันเกิด"
+        aria-label={`วัน${noun}`}
         value={day ?? ""}
         onChange={(e) => {
           const v = e.target.value ? Number(e.target.value) : undefined;
@@ -75,7 +86,7 @@ export default function BirthDateField({ value, onChange }: Props) {
       </Select>
 
       <Select
-        aria-label="เดือนเกิด"
+        aria-label={`เดือน${noun}`}
         value={month ?? ""}
         onChange={(e) => {
           const v = e.target.value ? Number(e.target.value) : undefined;
@@ -92,7 +103,7 @@ export default function BirthDateField({ value, onChange }: Props) {
       </Select>
 
       <Select
-        aria-label="ปีเกิด (พ.ศ.)"
+        aria-label={`ปี${noun} (พ.ศ.)`}
         value={beYear ?? ""}
         onChange={(e) => {
           const v = e.target.value ? Number(e.target.value) : undefined;

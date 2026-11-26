@@ -66,6 +66,8 @@ create table public.elderly (
   disability_card_type      text,
 
   -- ---------- ส่วนที่ 2: ข้อมูลด้านสุขภาพ -----------------------------------
+  bp_records                jsonb not null default '[]'::jsonb,  -- [{date, sys, dia, pulse}] หลายวัน
+  weight                    numeric(5,1) check (weight is null or weight > 0),  -- กก.
   blood_type                text not null default 'ไม่ทราบ'
                               check (blood_type in ('A', 'B', 'AB', 'O', 'ไม่ทราบ')),
   chronic_diseases          text[] not null default '{}'::text[],
@@ -205,6 +207,8 @@ as $$
       case when 'disability_card' = any(e.hidden_fields) then null else e.has_disability_card end as has_disability_card,
       case when 'disability_card' = any(e.hidden_fields) then null else e.disability_card_type end as disability_card_type,
 
+      case when 'bp_record' = any(e.hidden_fields) then '[]'::jsonb else e.bp_records end as bp_records,
+      case when 'weight' = any(e.hidden_fields) then null else e.weight end as weight,
       case when 'chronic_diseases' = any(e.hidden_fields) then '{}'::text[] else e.chronic_diseases end as chronic_diseases,
       case when 'vision_status' = any(e.hidden_fields) then null else e.vision_status end as vision_status,
       case when 'hearing_status' = any(e.hidden_fields) then null else e.hearing_status end as hearing_status,

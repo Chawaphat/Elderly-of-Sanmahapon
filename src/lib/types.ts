@@ -21,28 +21,30 @@ export const HIDEABLE_FIELDS = [
   { key: "caregiver", label: "10. ผู้ดูแลหลักเมื่อเจ็บป่วย" },
   { key: "disability", label: "11. ความพิการ" },
   { key: "disability_card", label: "12. บัตรคนพิการ" },
-  { key: "chronic_diseases", label: "14. โรคประจำตัว (แบบเลือก)" },
-  { key: "vision_status", label: "16. การมองเห็น" },
-  { key: "hearing_status", label: "17. การได้ยิน" },
-  { key: "mobility_status", label: "18. การเคลื่อนไหว" },
-  { key: "health_group", label: "19. กลุ่มสถานะสุขภาพ" },
-  { key: "healthcare_rights", label: "20. สิทธิการรักษาพยาบาล" },
-  { key: "primary_hospital", label: "21. โรงพยาบาล/หน่วยบริการประจำ" },
+  { key: "bp_record", label: "13. บันทึกความดัน" },
+  { key: "weight", label: "14. น้ำหนัก" },
+  { key: "chronic_diseases", label: "16. โรคประจำตัว (แบบเลือก)" },
+  { key: "vision_status", label: "18. การมองเห็น" },
+  { key: "hearing_status", label: "19. การได้ยิน" },
+  { key: "mobility_status", label: "20. การเคลื่อนไหว" },
+  { key: "health_group", label: "21. กลุ่มสถานะสุขภาพ" },
+  { key: "healthcare_rights", label: "22. สิทธิการรักษาพยาบาล" },
+  { key: "primary_hospital", label: "23. โรงพยาบาล/หน่วยบริการประจำ" },
   { key: "health_conditions", label: "โรคประจำตัว (อธิบายเพิ่มเติม)" },
   { key: "medications", label: "ยาที่ใช้ประจำ" },
   { key: "notes", label: "หมายเหตุ / ข้อควรระวัง" },
-  { key: "occupation", label: "22. อาชีพปัจจุบัน" },
-  { key: "income_source", label: "23. แหล่งที่มาของรายได้หลัก" },
-  { key: "career_support_need", label: "24. ความต้องการส่งเสริมด้านอาชีพ" },
-  { key: "social_participation", label: "25. การเข้าร่วมกิจกรรมทางสังคม" },
-  { key: "activities", label: "26. กิจกรรมที่เข้าร่วม" },
-  { key: "group_memberships", label: "27. เป็นสมาชิกกลุ่ม/องค์กร" },
-  { key: "skills", label: "28. ทักษะ/ความสามารถพิเศษ" },
-  { key: "living_with", label: "29. พักอาศัยอยู่กับ" },
-  { key: "housing_type", label: "30. ลักษณะที่อยู่อาศัย" },
-  { key: "house_condition", label: "31. สภาพบ้าน" },
-  { key: "safety_features", label: "32. ความปลอดภัย/สิ่งอำนวยความสะดวก" },
-  { key: "accident_history", label: "33. ประวัติการเกิดอุบัติเหตุในบ้าน" },
+  { key: "occupation", label: "24. อาชีพปัจจุบัน" },
+  { key: "income_source", label: "25. แหล่งที่มาของรายได้หลัก" },
+  { key: "career_support_need", label: "26. ความต้องการส่งเสริมด้านอาชีพ" },
+  { key: "social_participation", label: "27. การเข้าร่วมกิจกรรมทางสังคม" },
+  { key: "activities", label: "28. กิจกรรมที่เข้าร่วม" },
+  { key: "group_memberships", label: "29. เป็นสมาชิกกลุ่ม/องค์กร" },
+  { key: "skills", label: "30. ทักษะ/ความสามารถพิเศษ" },
+  { key: "living_with", label: "31. พักอาศัยอยู่กับ" },
+  { key: "housing_type", label: "32. ลักษณะที่อยู่อาศัย" },
+  { key: "house_condition", label: "33. สภาพบ้าน" },
+  { key: "safety_features", label: "34. ความปลอดภัย/สิ่งอำนวยความสะดวก" },
+  { key: "accident_history", label: "35. ประวัติการเกิดอุบัติเหตุในบ้าน" },
 ] as const;
 
 export type HideableKey = (typeof HIDEABLE_FIELDS)[number]["key"];
@@ -58,6 +60,14 @@ export const FIELD_CATEGORIES = [
   "ข้อมูลสุขภาพ",
   "อื่น ๆ",
 ];
+
+/** บันทึกความดัน 1 ครั้ง — ค่าเป็นสตริงตัวเลขล้วน หรือ "" */
+export interface BpRecord {
+  date: string; // YYYY-MM-DD (ค.ศ.)
+  sys: string;
+  dia: string;
+  pulse: string;
+}
 
 /** ฟิลด์ข้อมูลที่ผู้ดูแลสร้างเองต่อผู้สูงอายุ 1 คน */
 export interface CustomField {
@@ -104,6 +114,8 @@ export interface Elderly {
   disabilityCardType: string;
 
   // ---------- ส่วนที่ 2: ข้อมูลด้านสุขภาพ ----------
+  bpRecords: BpRecord[]; // บันทึกความดันหลายวัน
+  weight: string; // กก. — ตัวเลข/ทศนิยม หรือ ""
   bloodType: BloodType;
   chronicDiseases: string[];
   drugAllergy: string; // แพ้ยา
@@ -177,6 +189,8 @@ export const EMPTY_ELDERLY_INPUT: ElderlyInput = {
   hasDisabilityCard: "ไม่มี",
   disabilityCardType: "",
 
+  bpRecords: [],
+  weight: "",
   bloodType: "ไม่ทราบ",
   chronicDiseases: [],
   drugAllergy: "",
@@ -262,6 +276,8 @@ export interface ElderlyRow {
   has_disability_card: string | null;
   disability_card_type: string | null;
 
+  bp_records: unknown;
+  weight: number | null;
   blood_type: string;
   chronic_diseases: string[] | null;
   drug_allergy: string | null;

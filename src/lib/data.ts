@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { AddressParts } from "./address";
 import type {
   BloodType,
+  BpRecord,
   CustomField,
   Elderly,
   ElderlyInput,
@@ -29,6 +30,38 @@ function toGender(v: string): Gender {
 
 function toBloodType(v: string): BloodType {
   return (BLOOD_TYPES as string[]).includes(v) ? (v as BloodType) : "ไม่ทราบ";
+}
+
+function toNumberOrNull(v: string, decimals: number): number | null {
+  const n = Number(v.trim());
+  if (!v.trim() || !Number.isFinite(n) || n <= 0) return null;
+  const f = 10 ** decimals;
+  return Math.round(n * f) / f;
+}
+
+function bpNum(v: unknown): string {
+  const n = Number(String(v ?? "").trim());
+  return Number.isFinite(n) && n > 0 ? String(Math.round(n)) : "";
+}
+
+function normalizeBpRecords(v: unknown): BpRecord[] {
+  if (!Array.isArray(v)) return [];
+  return v
+    .map((r) => {
+      const o = (r ?? {}) as Record<string, unknown>;
+      return {
+        date: typeof o.date === "string" ? o.date : "",
+        sys: bpNum(o.sys),
+        dia: bpNum(o.dia),
+        pulse: bpNum(o.pulse),
+      };
+    })
+    .filter((r) => r.date && (r.sys || r.dia || r.pulse));
+}
+
+/** ตัดแถวที่ไม่มีค่าหรือไม่มีวันที่ทิ้ง แล้วเรียงใหม่สุดก่อน */
+function cleanBpRecords(v: BpRecord[]): BpRecord[] {
+  return normalizeBpRecords(v).sort((a, b) => b.date.localeCompare(a.date));
 }
 
 function strArray(v: string[] | null): string[] {
@@ -137,6 +170,8 @@ function fromRow(row: ElderlyRow): Elderly {
     hasDisabilityCard: row.has_disability_card ?? "ไม่มี",
     disabilityCardType: row.disability_card_type ?? "",
 
+    bpRecords: normalizeBpRecords(row.bp_records),
+    weight: row.weight != null ? String(row.weight) : "",
     bloodType: toBloodType(row.blood_type),
     chronicDiseases: strArray(row.chronic_diseases),
     drugAllergy: row.drug_allergy ?? "",
@@ -246,6 +281,8 @@ function toRow(input: ElderlyInput) {
     has_disability_card: input.hasDisabilityCard.trim() || "ไม่มี",
     disability_card_type: input.disabilityCardType.trim() || null,
 
+    bp_records: cleanBpRecords(input.bpRecords),
+    weight: toNumberOrNull(input.weight, 1),
     blood_type: input.bloodType,
     chronic_diseases: cleanStrArray(input.chronicDiseases),
     drug_allergy: input.drugAllergy.trim() || null,

@@ -8,7 +8,7 @@ import {
   useTransition,
 } from "react";
 import { useRouter } from "next/navigation";
-import type { ElderlyInput, Gender, BloodType, HideableKey } from "@/lib/types";
+import type { ElderlyInput, Gender, BloodType, BpRecord, HideableKey } from "@/lib/types";
 import { GENDERS, BLOOD_TYPES } from "@/lib/types";
 import type { AddressParts } from "@/lib/address";
 import * as OPT from "@/lib/survey-options";
@@ -104,6 +104,22 @@ function ageFromBirthDate(iso: string): number | null {
   return age >= 0 && age <= 130 ? age : null;
 }
 
+/** วันที่ปัจจุบัน (เวลาเครื่องผู้ใช้) แบบ "YYYY-MM-DD" ค.ศ. */
+function todayISO(): string {
+  const d = new Date();
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+/** เก็บเฉพาะตัวเลข (และจุดทศนิยมถ้า decimal) */
+function numericOnly(v: string, decimal = false): string {
+  return decimal
+    ? v.replace(/[^\d.]/g, "").replace(/^(\d*\.\d*).*$/, "$1")
+    : v.replace(/\D/g, "");
+}
+
+const EMPTY_BP: BpRecord = { date: "", sys: "", dia: "", pulse: "" };
+
 type CodeStatus = "idle" | "checking" | "ok" | "taken";
 
 export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
@@ -113,6 +129,34 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
   const [pending, startTransition] = useTransition();
   const [deleting, startDelete] = useTransition();
   const [codeStatus, setCodeStatus] = useState<CodeStatus>("idle");
+
+  // เปิดฟอร์มทุกครั้งให้มีแถวบันทึกความดันของ "วันนี้" รอไว้ (แถวว่างจะไม่ถูกบันทึก)
+  useEffect(() => {
+    const today = todayISO();
+    setForm((f) =>
+      f.bpRecords.some((r) => r.date === today)
+        ? f
+        : { ...f, bpRecords: [{ ...EMPTY_BP, date: today }, ...f.bpRecords] }
+    );
+  }, []);
+
+  function updateBp(i: number, patch: Partial<BpRecord>) {
+    setForm((f) => ({
+      ...f,
+      bpRecords: f.bpRecords.map((r, j) => (j === i ? { ...r, ...patch } : r)),
+    }));
+  }
+
+  function addBp() {
+    setForm((f) => ({
+      ...f,
+      bpRecords: [{ ...EMPTY_BP, date: todayISO() }, ...f.bpRecords],
+    }));
+  }
+
+  function removeBp(i: number) {
+    setForm((f) => ({ ...f, bpRecords: f.bpRecords.filter((_, j) => j !== i) }));
+  }
 
   function set<K extends keyof ElderlyInput>(key: K, value: ElderlyInput[K]) {
     setForm((f) => ({ ...f, [key]: value }));
@@ -489,7 +533,88 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
         {/* ส่วนที่ 2 -------------------------------------------------- */}
         <Card title="ส่วนที่ 2 · ข้อมูลด้านสุขภาพ">
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="13. หมู่เลือด" htmlFor="bloodType">
+            <div className="sm:col-span-2">
+              <Field
+                label="13. บันทึกความดัน"
+                htmlFor="bpSys"
+                action={<HideToggle k="bp_record" />}
+              >
+                <div className="space-y-3">
+                  {form.bpRecords.map((r, i) => (
+                    <div
+                      key={i}
+                      className="space-y-3 rounded-xl bg-brand-soft/40 p-3 ring-1 ring-line"
+                    >
+                      <div className="flex items-end gap-2">
+                        <div className="min-w-0 max-w-md flex-1">
+                          <span className="mb-1 block text-sm text-ink-faint">
+                            วันที่วัด
+                          </span>
+                          <BirthDateField
+                            noun="ที่วัดความดัน"
+                            value={r.date}
+                            onChange={(v) => updateBp(i, { date: v })}
+                          />
+                        </div>
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={() => removeBp(i)}
+                          aria-label="ลบบันทึกความดันนี้"
+                        >
+                          ลบ
+                        </Button>
+                      </div>
+                      <div className="grid max-w-md grid-cols-3 gap-2">
+                        {(
+                          [
+                            ["sys", "SYS (บน)"],
+                            ["dia", "DIA (ล่าง)"],
+                            ["pulse", "PUL (ชีพจร)"],
+                          ] as const
+                        ).map(([k, lbl]) => (
+                          <label key={k} className="block">
+                            <span className="mb-1 block text-sm text-ink-faint">
+                              {lbl}
+                            </span>
+                            <TextInput
+                              id={i === 0 && k === "sys" ? "bpSys" : undefined}
+                              inputMode="numeric"
+                              maxLength={3}
+                              placeholder="0"
+                              value={r[k]}
+                              onChange={(e) =>
+                                updateBp(i, { [k]: numericOnly(e.target.value) })
+                              }
+                            />
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                  <Button type="button" variant="secondary" onClick={addBp}>
+                    + เพิ่มบันทึกความดัน (วันอื่น)
+                  </Button>
+                </div>
+              </Field>
+            </div>
+
+            <Field
+              label="14. น้ำหนัก (กก.)"
+              htmlFor="weight"
+              action={<HideToggle k="weight" />}
+            >
+              <TextInput
+                id="weight"
+                inputMode="decimal"
+                maxLength={5}
+                className="max-w-[12rem]"
+                value={form.weight}
+                onChange={(e) => set("weight", numericOnly(e.target.value, true))}
+              />
+            </Field>
+
+            <Field label="15. หมู่เลือด" htmlFor="bloodType">
               <Select
                 id="bloodType"
                 value={form.bloodType}
@@ -506,7 +631,7 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
 
           <div className="mt-4">
             <Field
-              label="14. โรคประจำตัว (เลือกได้มากกว่า 1 ข้อ)"
+              label="16. โรคประจำตัว (เลือกได้มากกว่า 1 ข้อ)"
               htmlFor="chronicDiseases"
               action={<HideToggle k="chronic_diseases" />}
             >
@@ -520,7 +645,7 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
           </div>
 
           <div className="mt-4 rounded-xl bg-danger-soft/40 p-4 ring-1 ring-danger/15">
-            <p className="font-medium">15. ประวัติการแพ้ยา / อาหาร</p>
+            <p className="font-medium">17. ประวัติการแพ้ยา / อาหาร</p>
             <p className="mt-0.5 text-sm text-ink-faint">
               ไม่แพ้ให้เว้นว่าง · ข้อมูลนี้แสดงต่อทุกคนเสมอ เพื่อความปลอดภัย
             </p>
@@ -560,7 +685,7 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
 
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
             <Field
-              label="16. การมองเห็น"
+              label="18. การมองเห็น"
               htmlFor="visionStatus"
               action={<HideToggle k="vision_status" />}
             >
@@ -572,7 +697,7 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
               />
             </Field>
             <Field
-              label="17. การได้ยิน"
+              label="19. การได้ยิน"
               htmlFor="hearingStatus"
               action={<HideToggle k="hearing_status" />}
             >
@@ -584,7 +709,7 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
               />
             </Field>
             <Field
-              label="18. การเคลื่อนไหว"
+              label="20. การเคลื่อนไหว"
               htmlFor="mobilityStatus"
               action={<HideToggle k="mobility_status" />}
             >
@@ -596,7 +721,7 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
               />
             </Field>
             <Field
-              label="19. กลุ่มสถานะสุขภาพ"
+              label="21. กลุ่มสถานะสุขภาพ"
               htmlFor="healthGroup"
               action={<HideToggle k="health_group" />}
             >
@@ -608,7 +733,7 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
               />
             </Field>
             <Field
-              label="20. สิทธิการรักษาพยาบาล"
+              label="22. สิทธิการรักษาพยาบาล"
               htmlFor="healthcareRights"
               action={<HideToggle k="healthcare_rights" />}
             >
@@ -620,7 +745,7 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
               />
             </Field>
             <Field
-              label="21. โรงพยาบาล / หน่วยบริการประจำ"
+              label="23. โรงพยาบาล / หน่วยบริการประจำ"
               htmlFor="primaryHospital"
               action={<HideToggle k="primary_hospital" />}
             >
@@ -676,7 +801,7 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
         <Card title="ส่วนที่ 3 · ข้อมูลด้านเศรษฐกิจและรายได้">
           <div className="space-y-4">
             <Field
-              label="22. อาชีพปัจจุบัน"
+              label="24. อาชีพปัจจุบัน"
               htmlFor="occupation"
               action={<HideToggle k="occupation" />}
             >
@@ -688,7 +813,7 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
               />
             </Field>
             <Field
-              label="23. แหล่งที่มาของรายได้หลัก (เลือกได้มากกว่า 1 ข้อ)"
+              label="25. แหล่งที่มาของรายได้หลัก (เลือกได้มากกว่า 1 ข้อ)"
               htmlFor="incomeSource"
               action={<HideToggle k="income_source" />}
             >
@@ -699,7 +824,7 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
               />
             </Field>
             <Field
-              label="24. ความต้องการส่งเสริมด้านอาชีพ / เพิ่มรายได้"
+              label="26. ความต้องการส่งเสริมด้านอาชีพ / เพิ่มรายได้"
               htmlFor="careerSupportNeed"
               action={<HideToggle k="career_support_need" />}
             >
@@ -717,7 +842,7 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
         <Card title="ส่วนที่ 4 · ข้อมูลด้านสังคมและการมีส่วนร่วม">
           <div className="space-y-4">
             <Field
-              label="25. การเข้าร่วมกิจกรรมทางสังคม"
+              label="27. การเข้าร่วมกิจกรรมทางสังคม"
               htmlFor="socialParticipation"
               action={<HideToggle k="social_participation" />}
             >
@@ -729,7 +854,7 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
               />
             </Field>
             <Field
-              label="26. กิจกรรมที่เข้าร่วม (เลือกได้มากกว่า 1 ข้อ)"
+              label="28. กิจกรรมที่เข้าร่วม (เลือกได้มากกว่า 1 ข้อ)"
               htmlFor="activities"
               action={<HideToggle k="activities" />}
             >
@@ -740,7 +865,7 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
               />
             </Field>
             <Field
-              label="27. เป็นสมาชิกกลุ่ม/องค์กร (เลือกได้มากกว่า 1 ข้อ)"
+              label="29. เป็นสมาชิกกลุ่ม/องค์กร (เลือกได้มากกว่า 1 ข้อ)"
               htmlFor="groupMemberships"
               action={<HideToggle k="group_memberships" />}
             >
@@ -751,7 +876,7 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
               />
             </Field>
             <Field
-              label="28. ทักษะ / ความสามารถ / ความเชี่ยวชาญพิเศษ (เลือกได้มากกว่า 1 ข้อ)"
+              label="30. ทักษะ / ความสามารถ / ความเชี่ยวชาญพิเศษ (เลือกได้มากกว่า 1 ข้อ)"
               htmlFor="skills"
               action={<HideToggle k="skills" />}
             >
@@ -768,7 +893,7 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
         <Card title="ส่วนที่ 5 · ข้อมูลด้านที่อยู่อาศัยและความปลอดภัย">
           <div className="space-y-4">
             <Field
-              label="29. ผู้สูงอายุพักอาศัยอยู่กับ"
+              label="31. ผู้สูงอายุพักอาศัยอยู่กับ"
               htmlFor="livingWith"
               action={<HideToggle k="living_with" />}
             >
@@ -780,7 +905,7 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
               />
             </Field>
             <Field
-              label="30. ลักษณะที่อยู่อาศัย"
+              label="32. ลักษณะที่อยู่อาศัย"
               htmlFor="housingType"
               action={<HideToggle k="housing_type" />}
             >
@@ -792,7 +917,7 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
               />
             </Field>
             <Field
-              label="31. สภาพบ้าน"
+              label="33. สภาพบ้าน"
               htmlFor="houseCondition"
               action={<HideToggle k="house_condition" />}
             >
@@ -814,7 +939,7 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
               </Field>
             )}
             <Field
-              label="32. ความปลอดภัย สภาพแวดล้อม และสิ่งอำนวยความสะดวก (เลือกได้มากกว่า 1 ข้อ)"
+              label="34. ความปลอดภัย สภาพแวดล้อม และสิ่งอำนวยความสะดวก (เลือกได้มากกว่า 1 ข้อ)"
               htmlFor="safetyFeatures"
               action={<HideToggle k="safety_features" />}
             >
@@ -825,7 +950,7 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
               />
             </Field>
             <Field
-              label="33. ประวัติการเกิดอุบัติเหตุในบ้าน (ในรอบ 1 ปีที่ผ่านมา)"
+              label="35. ประวัติการเกิดอุบัติเหตุในบ้าน (ในรอบ 1 ปีที่ผ่านมา)"
               htmlFor="accidentHistory"
               action={<HideToggle k="accident_history" />}
             >

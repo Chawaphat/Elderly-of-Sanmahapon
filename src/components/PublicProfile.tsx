@@ -1,6 +1,7 @@
 import type { CustomField, Elderly } from "@/lib/types";
 import { formatAddress, isAddressEmpty } from "@/lib/address";
 import Avatar from "./Avatar";
+import BpRecordsView from "./BpRecordsView";
 
 function hasAllergy(text: string) {
   const t = text.trim();
@@ -119,7 +120,11 @@ export default function PublicProfile({ person }: { person: Elderly }) {
     (grouped.get("การติดต่อ")?.length ?? 0) > 0 ||
     (grouped.get("ข้อมูลทั่วไป")?.length ?? 0) > 0;
 
+  const hasBp = person.bpRecords.length > 0;
+
   const hasHealthStatus =
+    hasBp ||
+    person.weight ||
     person.chronicDiseases.length > 0 ||
     person.visionStatus ||
     person.hearingStatus ||
@@ -291,6 +296,12 @@ export default function PublicProfile({ person }: { person: Elderly }) {
 
         {hasHealth && (
           <Section number={2} title="ข้อมูลด้านสุขภาพ">
+            {hasBp && (
+              <Row label="บันทึกความดัน">
+                <BpRecordsView records={person.bpRecords} />
+              </Row>
+            )}
+            {person.weight && <Row label="น้ำหนัก">{person.weight} กก.</Row>}
             {person.chronicDiseases.length > 0 && (
               <Row label="โรคประจำตัว"><BulletList items={person.chronicDiseases} /></Row>
             )}
