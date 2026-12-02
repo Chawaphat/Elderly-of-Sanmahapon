@@ -55,6 +55,7 @@ function normalizeBpRecords(v: unknown): BpRecord[] {
         sys: bpNum(o.sys),
         dia: bpNum(o.dia),
         pulse: bpNum(o.pulse),
+        ...(o.hidden === true ? { hidden: true } : {}),
       };
     })
     .filter((r) => r.date && (r.sys || r.dia || r.pulse));

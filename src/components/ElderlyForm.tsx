@@ -606,6 +606,20 @@ export default function ElderlyForm({ mode, id, initial }: ElderlyFormProps) {
                           </label>
                         ))}
                       </div>
+                      <label
+                        className={
+                          "flex cursor-pointer items-center gap-1.5 text-[0.95rem] " +
+                          (r.hidden ? "text-danger" : "text-ink-faint")
+                        }
+                      >
+                        <input
+                          type="checkbox"
+                          className="h-4 w-4"
+                          checked={!!r.hidden}
+                          onChange={(e) => updateBp(i, { hidden: e.target.checked })}
+                        />
+                        ซ่อนรอบนี้จากบุคคลภายนอก
+                      </label>
                     </div>
                   ))}
                   <Button type="button" variant="secondary" onClick={addBp}>

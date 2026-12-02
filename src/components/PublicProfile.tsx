@@ -122,7 +122,7 @@ export default function PublicProfile({ person }: { person: Elderly }) {
     (grouped.get("การติดต่อ")?.length ?? 0) > 0 ||
     (grouped.get("ข้อมูลทั่วไป")?.length ?? 0) > 0;
 
-  const hasBp = person.bpRecords.length > 0;
+  const hasBp = person.bpRecords.some((r) => !r.hidden);
 
   const hasHealthStatus =
     hasBp ||

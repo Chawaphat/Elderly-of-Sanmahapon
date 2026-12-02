@@ -68,6 +68,7 @@ export interface BpRecord {
   sys: string;
   dia: string;
   pulse: string;
+  hidden?: boolean; // true = ไม่แสดงในหน้าสาธารณะ
 }
 
 /** ฟิลด์ข้อมูลที่ผู้ดูแลสร้างเองต่อผู้สูงอายุ 1 คน */
